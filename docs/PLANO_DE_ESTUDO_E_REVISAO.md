@@ -736,3 +736,9 @@ Quando documentação, código, testes e execução divergirem:
 6. atualize guia e changelog.
 
 O objetivo não é memorizar arquivos. É provar como o sistema funciona hoje, reconhecer o que ainda não faz e evoluí-lo sem romper garantias.
+
+## Governança Host-Driven
+
+Para entender como tarefas são planejadas, executadas e revisadas, consulte [DEVELOPMENT_WORKFLOW.md](workflow/DEVELOPMENT_WORKFLOW.md), [CONTEXT_POLICY.md](workflow/CONTEXT_POLICY.md), [TESTING_POLICY.md](workflow/TESTING_POLICY.md) e [CODEBASE_MAP.md](project/CODEBASE_MAP.md). O mapa é um índice de consulta, não uma lista obrigatória de leitura do Codex.
+
+Exercício: escolha uma alteração já publicada, compare o SHA-base com o SHA implementado, relacione arquivos, critérios, testes e CI, e registre o que ainda depende de homologação. Não use automação de desktop; siga um roteiro manual quando necessário. Confira [ROADMAP.md](project/ROADMAP.md) antes de estudar ferramentas planejadas: não as trate como implementadas.

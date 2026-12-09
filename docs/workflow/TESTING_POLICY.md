@@ -1,0 +1,21 @@
+# Política de testes
+
+- Durante implementação, rodar testes focados. No fechamento, rodar regressão, lint, build e deploy proporcionais ao risco e às regras vigentes; não reduzir gates críticos para economizar uso.
+- Testes unitários, integração, contratos, HTTP/API, banco isolado, JS, builds e testes de código nativo são permitidos.
+- Automação visual somente dentro de navegador quando necessária ao critério de aceitação. Playwright/Selenium são opções se o projeto já oferecer suporte ou se autorizado; não adicionar dependência automaticamente.
+- Proibidos controle remoto de desktop, automação do mouse/teclado do sistema, interação com aplicativos nativos e capturas de desktop. Não contornar por outro mecanismo.
+- Para UX, dispositivos, aplicações nativas e ambiente externo sem teste seguro automatizado, o usuário homologa manualmente.
+- Preferir fixtures descartáveis, não usar credenciais/dados reais ou alterar produção. Não matar processos de terceiros.
+- CI complementa os testes locais; não declarar CI aprovada até verificar resultado do SHA correto. Falhas, testes omitidos e motivos devem aparecer no relatório.
+- Saída curta em sucesso, detalhes úteis em falha, exit code preservado. Logs completos sanitizados podem ficar em local ignorado pelo Git.
+
+## Ficha de homologação manual
+
+**Cenário:**  
+**Pré-condições:** ambiente, conta de teste, versão e dispositivos.  
+**Passos numerados:** ações reproduzíveis pelo usuário.  
+**Resultado esperado:** critérios observáveis.  
+**Evidências:** o que registrar se houver falha, sem segredos.  
+**Status:** AGUARDANDO / APROVADO PELO USUÁRIO / REPROVADO PELO USUÁRIO.
+
+Aprovação manual não pode ser inferida de testes unitários ou builds.
