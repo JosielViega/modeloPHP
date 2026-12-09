@@ -73,13 +73,14 @@ Acesse o endereço mostrado pelo comando. O servidor embutido é apenas uma conv
 composer test
 composer lint
 composer check
+composer deploy:audit
 composer port:status
 composer port:release
 ```
 
 `port:status` mostra somente a reserva e configuração do projeto atual. `port:release` libera somente sua reserva, sem alterar `.env` ou processos.
 
-`composer check` executa `composer validate --strict`, valida a sintaxe dos arquivos PHP próprios e roda os testes. Para migrations SQL:
+`composer check` executa `composer validate --strict`, valida a sintaxe dos arquivos PHP próprios, roda os testes e audita a cobertura do deploy. `composer deploy:audit` também pode ser executado isoladamente: ele falha quando encontra arquivo sem classificação, conflito ou violação de segurança. Para migrations SQL:
 
 ```bash
 composer migrate
@@ -176,7 +177,7 @@ No cenário ideal, configure o domínio/subdomínio para a pasta `public/`. Mant
 
 Quando o provedor não permitir alterar o Document Root, mantenha o projeto fora de `public_html`, copie apenas o conteúdo de `public/` para `public_html` e ajuste os caminhos do front controller para a localização privada real. Não copie `.env`, `vendor` ou código interno para uma área publicamente acessível. Confirme com o provedor o caminho absoluto, suporte a PHP 8.2+, Composer, `mod_rewrite` e regras `.htaccess`; não adicione handlers PHP específicos do cPanel ao template.
 
-O comando `composer deploy:hostgator` gera um mirror de atualização com `vendor` de produção. Ele nunca inclui `.env`, `.htaccess`, configurações PHP do servidor, uploads, logs ou cache, e nunca envia ou apaga arquivos remotos. As regras Apache de exemplo devem ser mescladas manualmente na primeira instalação. Migrations também permanecem uma etapa separada.
+O comando `composer deploy:hostgator` audita o inventário real e gera um mirror de atualização com `vendor` de produção. A allowlist `include` classifica produção; todo outro arquivo deve ser explicitamente classificado como desenvolvimento, gerenciado pelo servidor, dado persistente, gerado ou protegido. Scripts de `bin/` são classificados individualmente. O build nunca inclui `.env`, `.htaccess`, configurações PHP do servidor, uploads, logs ou cache, e nunca envia ou apaga arquivos remotos. As regras Apache de exemplo devem ser mescladas manualmente na primeira instalação. Migrations também permanecem uma etapa separada.
 
 ## Rotas incluídas
 

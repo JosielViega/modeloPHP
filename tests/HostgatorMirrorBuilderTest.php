@@ -96,9 +96,48 @@ final class HostgatorMirrorBuilderTest extends TestCase
         $this->builder()->validate();
     }
 
-    private function builder(): HostgatorMirrorBuilder
+    public function testRejectsRequiredProductionFileMissingFromMirror(): void
     {
-        return new HostgatorMirrorBuilder($this->root, $this->manifest, 'composer');
+        unlink($this->mirror . '/public/index.php');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Required production item is missing: public/index.php');
+        $this->builder()->validate();
+    }
+
+    public function testAuditFailurePreventsBuildAndRemovesPreviousMirror(): void
+    {
+        $this->prepareBuildSource();
+        $this->writeSource('bin/cleanup-share-media.php', '<?php');
+
+        try {
+            $this->builder()->build();
+            self::fail('The build should have been blocked by the deployment audit.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('DEPLOY AUDIT FAILED', $exception->getMessage());
+            self::assertStringContainsString('bin/cleanup-share-media.php', $exception->getMessage());
+        }
+
+        self::assertDirectoryDoesNotExist($this->mirror);
+    }
+
+    public function testExplicitlyIncludedCronScriptIsCopiedToMirror(): void
+    {
+        $this->prepareBuildSource();
+        $this->writeSource('bin/cleanup-share-media.php', '<?php');
+        $this->manifest['include'][] = 'bin/cleanup-share-media.php';
+        $this->manifest['required_production'][] = 'bin/cleanup-share-media.php';
+        $this->writeFakeComposer();
+
+        $result = $this->builder($this->root . '/composer.phar')->build();
+
+        self::assertFileExists($this->mirror . '/bin/cleanup-share-media.php');
+        self::assertGreaterThan(0, $result['files']);
+    }
+
+    private function builder(string $composerBinary = 'composer'): HostgatorMirrorBuilder
+    {
+        return new HostgatorMirrorBuilder($this->root, $this->manifest, $composerBinary);
     }
 
     private function write(string $relativePath, string $contents): void
@@ -109,5 +148,57 @@ final class HostgatorMirrorBuilderTest extends TestCase
             mkdir($directory, 0777, true);
         }
         file_put_contents($path, $contents);
+    }
+
+    private function writeSource(string $relativePath, string $contents): void
+    {
+        $path = $this->root . '/' . $relativePath;
+        $directory = dirname($path);
+        if (!is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
+        file_put_contents($path, $contents);
+    }
+
+    private function prepareBuildSource(): void
+    {
+        foreach ([
+            'app/.keep',
+            'bootstrap/app.php',
+            'config/app.php',
+            'config/database.php',
+            'database/migrations/README.md',
+            'public/assets/app.css',
+            'public/index.php',
+            'resources/views/.keep',
+            'routes/web.php',
+            'composer.json',
+            'composer.lock',
+        ] as $file) {
+            $this->writeSource($file, 'safe');
+        }
+    }
+
+    private function writeFakeComposer(): void
+    {
+        $this->writeSource('composer.phar', <<<'PHP'
+<?php
+if (in_array('--version', $argv, true)) {
+    echo "Composer version 2.8.0 2026-01-01 00:00:00\n";
+    exit(0);
+}
+$workingDirectory = null;
+foreach ($argv as $argument) {
+    if (str_starts_with($argument, '--working-dir=')) {
+        $workingDirectory = substr($argument, strlen('--working-dir='));
+    }
+}
+if ($workingDirectory === null) {
+    exit(1);
+}
+@mkdir($workingDirectory . '/vendor/composer', 0777, true);
+file_put_contents($workingDirectory . '/vendor/autoload.php', '<?php');
+file_put_contents($workingDirectory . '/vendor/composer/installed.json', '{"packages":[]}');
+PHP);
     }
 }

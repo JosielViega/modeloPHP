@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TemplateTools;
 
+require_once __DIR__ . '/DeployCoverageGuard.php';
+
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -26,6 +28,12 @@ final class HostgatorMirrorBuilder
     public function build(): array
     {
         $this->assertProjectInputs();
+        $audit = (new DeployCoverageGuard($this->root, $this->manifest))->audit();
+        if (!DeployCoverageGuard::passed($audit)) {
+            $this->removeMirror();
+            throw new RuntimeException(rtrim(DeployCoverageGuard::format($audit)));
+        }
+
         $this->removeMirror();
         $this->createDirectory($this->mirror);
 
@@ -58,23 +66,15 @@ final class HostgatorMirrorBuilder
 
     public function validate(): void
     {
-        $required = [
-            'app',
-            'bootstrap/app.php',
-            'config/app.php',
-            'config/database.php',
-            'public/index.php',
-            'resources/views',
-            'routes/web.php',
-            'composer.json',
-            'composer.lock',
+        $required = array_merge($this->manifest['required_production'], [
             'vendor/autoload.php',
             'vendor/composer/installed.json',
-        ];
+        ]);
 
         foreach ($required as $path) {
-            if (!file_exists($this->mirror . '/' . $path)) {
-                throw new RuntimeException('Required production item is missing: ' . $path);
+            $normalized = rtrim(str_replace('\\', '/', (string) $path), '/');
+            if (!file_exists($this->mirror . '/' . $normalized)) {
+                throw new RuntimeException('Required production item is missing: ' . $normalized);
             }
         }
 
@@ -101,8 +101,9 @@ final class HostgatorMirrorBuilder
     private function assertProjectInputs(): void
     {
         foreach ($this->manifest['include'] as $relativePath) {
-            if (!file_exists($this->root . '/' . $relativePath)) {
-                throw new RuntimeException('Manifest include does not exist: ' . $relativePath);
+            $normalized = rtrim(str_replace('\\', '/', (string) $relativePath), '/');
+            if (!file_exists($this->root . '/' . $normalized)) {
+                throw new RuntimeException('Manifest include does not exist: ' . $normalized);
             }
         }
 
@@ -113,6 +114,7 @@ final class HostgatorMirrorBuilder
 
     private function copyAllowedPath(string $relativePath): void
     {
+        $relativePath = rtrim(str_replace('\\', '/', $relativePath), '/');
         $source = $this->root . '/' . $relativePath;
         $destination = $this->mirror . '/' . $relativePath;
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use TemplateTools\HostgatorMirrorBuilder;
 
+require __DIR__ . '/lib/DeployCoverageGuard.php';
 require __DIR__ . '/lib/HostgatorMirrorBuilder.php';
 
 $root = dirname(__DIR__);

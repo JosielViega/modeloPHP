@@ -17,7 +17,7 @@ final class HostgatorDeployManifestTest extends TestCase
 
     public function testProductionAllowlistContainsRequiredApplicationItems(): void
     {
-        foreach (['app', 'bootstrap', 'config', 'public/index.php', 'resources', 'routes', 'composer.json', 'composer.lock'] as $item) {
+        foreach (['app/', 'bootstrap/', 'config/', 'public/index.php', 'resources/', 'routes/', 'composer.json', 'composer.lock'] as $item) {
             self::assertContains($item, $this->manifest['include']);
         }
     }
@@ -28,9 +28,12 @@ final class HostgatorDeployManifestTest extends TestCase
             self::assertContains($item, $this->manifest['protected_names']);
         }
 
-        foreach (['tests', 'public/uploads', 'storage/logs', 'storage/cache', 'vendor'] as $item) {
-            self::assertContains($item, $this->manifest['ignore']);
-        }
+        self::assertContains('tests/', $this->manifest['classifications']['development']);
+        self::assertContains('public/uploads/', $this->manifest['classifications']['persistent-data']);
+        self::assertContains('storage/logs/', $this->manifest['classifications']['persistent-data']);
+        self::assertContains('storage/cache/', $this->manifest['classifications']['persistent-data']);
+        self::assertContains('vendor/', $this->manifest['classifications']['generated']);
+        self::assertArrayNotHasKey('ignore', $this->manifest);
     }
 
     public function testCertificateAndLogExtensionsAreProtected(): void
@@ -38,5 +41,19 @@ final class HostgatorDeployManifestTest extends TestCase
         foreach (['log', 'pem', 'key', 'crt', 'p12', 'pfx'] as $extension) {
             self::assertContains($extension, $this->manifest['protected_extensions']);
         }
+    }
+
+    public function testEveryCurrentBinToolIsClassifiedIndividually(): void
+    {
+        $development = $this->manifest['classifications']['development'];
+        foreach (glob(dirname(__DIR__) . '/bin/*.php') ?: [] as $file) {
+            self::assertContains('bin/' . basename($file), $development);
+        }
+        foreach (glob(dirname(__DIR__) . '/bin/lib/*.php') ?: [] as $file) {
+            self::assertContains('bin/lib/' . basename($file), $development);
+        }
+
+        self::assertNotContains('bin/', $development);
+        self::assertContains('public/index.php', $this->manifest['required_production']);
     }
 }

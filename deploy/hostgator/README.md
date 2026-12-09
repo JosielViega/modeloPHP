@@ -5,6 +5,8 @@ Este diretório descreve um pacote local de atualização para hospedagem compar
 ```text
 código-fonte
       ↓
+composer deploy:audit
+      ↓
 composer deploy:hostgator
       ↓
 deploy/hostgator/mirror/
@@ -19,13 +21,49 @@ O builder não possui FTP, SFTP, sincronização, exclusão remota ou execução
 Na raiz do projeto:
 
 ```bash
-composer check
+composer deploy:audit
 composer deploy:hostgator
 ```
 
-O segundo comando também executa `composer check`, limpa somente o mirror local anterior, copia a allowlist de produção, instala dependências com o lockfile e valida a saída. Ao terminar, `deploy/hostgator/build-info.json` registra apenas data UTC, commit, versões das ferramentas, modo de instalação e quantidade de arquivos.
+O primeiro comando é somente leitura e audita o inventário real do projeto, inclusive arquivos novos não versionados ou ignorados pelo Git. O segundo também executa `composer check`, que inclui a auditoria, e o próprio builder repete o guard antes de tocar no mirror. Depois ele limpa somente o mirror local anterior, copia a allowlist de produção, instala dependências com o lockfile e valida a saída. Ao terminar, `deploy/hostgator/build-info.json` registra apenas data UTC, commit, versões das ferramentas, modo de instalação e quantidade de arquivos.
 
-O manifesto versionado está em `config/deploy.php`. Ao surgir uma nova área de produção, adicione-a conscientemente à lista `include`; o builder não adota diretórios novos automaticamente.
+O manifesto versionado está em `deploy/hostgator/config/deploy.php`. Ao surgir uma nova área de produção, adicione-a conscientemente à lista `include`; o builder não adota diretórios novos automaticamente.
+
+## Cobertura e categorias
+
+Cada arquivo inventariado precisa de exatamente uma classificação:
+
+- `production`: regra da allowlist `include`; entra no mirror;
+- `development`: testes, documentação e ferramentas exclusivamente locais;
+- `server-managed`: configuração mantida diretamente no servidor, como `.htaccess`;
+- `persistent-data`: uploads, logs e cache que uma atualização não pode sobrescrever;
+- `generated`: dependências, caches e o próprio mirror;
+- `protected`: arquivo local proibido no mirror;
+- `unclassified`: estado de erro que bloqueia auditoria e build.
+
+Regras de diretório terminam em `/` e respeitam segmentos: `app/` não cobre `app-backup/`. Regras de arquivo não terminam em barra. Caminhos absolutos, traversal, globs e symlinks inseguros são rejeitados. `classification_overrides` admite somente exceção de arquivo exata e documentada; as proteções de segurança continuam independentes.
+
+Todo script atual em `bin/` é classificado individualmente. Nunca inclua `bin/` inteiro. Para tornar um cron necessário em produção, adicione o arquivo exato a `include` e, quando sua ausência deva bloquear o release, também a `required_production`:
+
+```php
+'include' => [
+    'bin/cleanup-share-media.php',
+],
+'required_production' => [
+    'bin/cleanup-share-media.php',
+],
+```
+
+Sem classificação, a saída é compacta e o código de saída é diferente de zero:
+
+```text
+DEPLOY AUDIT FAILED
+
+Unclassified:
+- bin/cleanup-share-media.php
+```
+
+Uma nova área como `scripts/`, um asset público isolado ou um worker deve ser classificada conscientemente. Arquivos dentro de um diretório de produção já classificado são cobertos pela regra do diretório. Projetos derivados são responsáveis por atualizar as categorias e `required_production` sempre que criarem ou moverem runtime, cron, migration operacional ou artefato frontend.
 
 ## Conteúdo incluído
 
@@ -50,6 +88,8 @@ Nunca entram no mirror:
 
 Os exemplos em `server-config-examples/` ficam fora do mirror e não se chamam `.htaccess` de propósito.
 
+Se um nome protegido aparecer dentro de uma área de produção, a auditoria falha com diagnóstico; ela não copia nem oculta o arquivo. A auditoria classifica caminhos e aplica proteções determinísticas, mas não consegue inferir se todo arquivo é semanticamente necessário ao produto. Essa decisão continua humana. Verificação independente de hashes pertence à HD-03.
+
 > As regras de exemplo devem ser MESCLADAS manualmente ao `.htaccess` existente do servidor quando necessário; nunca substitua o arquivo inteiro automaticamente.
 
 ## Primeira instalação
@@ -70,11 +110,12 @@ Não há caminho absoluto de conta embutido no template.
 ## Atualizações futuras
 
 1. Atualize e teste o código localmente.
-2. Execute `composer check`.
-3. Execute `composer deploy:hostgator`.
-4. Revise `build-info.json` e o conteúdo de `mirror/`.
-5. Copie o conteúdo do mirror sobre os caminhos correspondentes no servidor.
-6. Preserve os arquivos e diretórios protegidos listados acima.
-7. Se houver migrations novas, execute-as em uma etapa separada e planejada.
+2. Execute `composer deploy:audit` ao criar ou mover arquivos relevantes.
+3. Execute `composer check`.
+4. Execute `composer deploy:hostgator`.
+5. Revise `build-info.json` e o conteúdo de `mirror/`.
+6. Copie o conteúdo do mirror sobre os caminhos correspondentes no servidor.
+7. Preserve os arquivos e diretórios protegidos listados acima.
+8. Se houver migrations novas, execute-as em uma etapa separada e planejada.
 
 O mirror representa apenas arquivos que podem ser atualizados. Ele não representa uma lista de arquivos que devem ser apagados do servidor; remoções de código antigo exigem revisão manual.
