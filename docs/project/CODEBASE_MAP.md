@@ -1,0 +1,16 @@
+# Mapa técnico compacto
+
+Use para localizar módulos. Consulte somente as linhas pertinentes à tarefa.
+
+| Módulo | Pontos de entrada / implementação | Testes / referência |
+|---|---|---|
+| HTTP | public/index.php, bootstrap/app.php, routes/web.php, app/Core/{Router,Request,Response}.php | tests/RouterTest.php |
+| Páginas | app/Controllers/{HomeController,HealthController}.php, app/Core/View.php, resources/views/, public/assets/ | docs/ARCHITECTURE.md |
+| Segurança | app/Core/{Session,Csrf,ErrorHandler,Logger}.php, app/Validation/Validator.php, app/Helpers/functions.php | tests/{Csrf,Validator,Helpers}Test.php, docs/SECURITY.md |
+| Configuração e banco | .env.example, config/{app,database}.php, app/Core/Database.php, bin/migrate.php, database/migrations/ | docs/ARCHITECTURE.md |
+| Desenvolvimento local | bin/{setup,serve,server-router,port-status,port-release}.php, bin/lib/{Port,PortRegistry,ProjectSetup}.php | tests/{Port,PortRegistry,ProjectSetup}Test.php, docs/LOCAL_DEVELOPMENT.md |
+| Deploy | bin/build-hostgator-mirror.php, bin/lib/HostgatorMirrorBuilder.php, deploy/hostgator/config/deploy.php | tests/{HostgatorDeployManifest,HostgatorMirrorBuilder}Test.php, deploy/hostgator/README.md |
+| Qualidade | composer.json, bin/lint.php, phpunit.xml, .github/workflows/ci.yml | tests/ |
+| Estudo | docs/PLANO_DE_ESTUDO_E_REVISAO.md | roteiro de aprendizagem e revisão |
+
+Chaves entre chaves na tabela são abreviações de caminhos individuais. Não há repositórios/serviços de domínio concretos no template. Atualizar este mapa quando pontos de entrada mudarem; não listar todos os métodos.

@@ -6,6 +6,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 ### Added
 
+- Governança Host-Driven: AGENTS.md, contexto mínimo, política de esforço/testes, modelos de tarefa e relatório, Definition of Done e documentação viva do projeto.
+
 - Guia permanente `docs/PLANO_DE_ESTUDO_E_REVISAO.md` para estudo ativo, revisão por fluxo e evolução segura do modelo.
 - Atalho no README para iniciar o estudo estruturado do projeto.
 

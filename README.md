@@ -2,6 +2,10 @@
 
 Starter reutilizável para aplicações web tradicionais em PHP. Ele oferece uma base pequena, organizada e segura sem framework, ORM, Node.js ou Docker obrigatório. O código privilegia responsabilidades explícitas e é adequado a Apache, MySQL/MariaDB e hospedagem compartilhada.
 
+## Fluxo de desenvolvimento com IA
+
+Use o ChatGPT como Host (planejamento, arquitetura e revisão pelo GitHub) e o Codex como Executor de tarefas delimitadas. Consulte [AGENTS.md](AGENTS.md), [fluxo de desenvolvimento](docs/workflow/DEVELOPMENT_WORKFLOW.md), [estado do projeto](docs/project/PROJECT_STATE.md) e [roadmap](docs/project/ROADMAP.md). O Host recomenda esforço e sessão antes de cada prompt; testes de interface fora do navegador são homologados manualmente pelo usuário.
+
 ## Stack
 
 - PHP 8.2 ou superior, PDO MySQL e Composer 2
