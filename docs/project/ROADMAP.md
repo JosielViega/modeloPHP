@@ -2,8 +2,8 @@
 
 | Etapa | Escopo | Estado inicial |
 |---|---|---|
-| HD-01 | Governança, contexto mínimo, esforço, documentação viva, tarefas/relatórios, testes, Definition of Done e mapa | IMPLEMENTED (documentação em revisão) |
-| HD-02 | Deploy Coverage Guard: inventário, classificação, auditoria e bloqueio de omissões | PLANNED |
+| HD-01 | Governança, contexto mínimo, esforço, documentação viva, tarefas/relatórios, testes, Definition of Done e mapa | APPROVED |
+| HD-02 | Deploy Coverage Guard: inventário, classificação, auditoria e bloqueio de omissões | READY_FOR_EXECUTION |
 | HD-03 | Integridade do mirror: verificação independente, inventário/hash, falhas seguras e testes de regressão | PLANNED |
 | HD-04 | Validações determinísticas compactas: check:quick, check:changed, docs:check, project:status, task:check; sem alegar validação semântica automática | PLANNED |
 | HD-05 | CI Windows/Linux, gates de deploy e política de execução econômica | PLANNED |

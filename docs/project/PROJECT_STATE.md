@@ -1,13 +1,12 @@
 # Estado atual — ModeloPHP
 
-- Branch-base: main.
-- Linha de base observada: 68c8cd7386aac05dbd59f5fd668eb2331f19e922 (plano de estudo).
-- Etapa em revisão: HD-01 — documentação de governança Host-Driven.
-- Estado: IMPLEMENTED (documentação criada; publicação/revisão/CI devem ser conferidas no GitHub).
-- Último SHA de implementação aprovado para o novo fluxo: ainda não registrado; não confundir a linha de base com aprovação HD-01.
-- Próxima etapa proposta: HD-02 — proteção de cobertura do deploy.
-- Pendências: comandos adicionais, proteção de completude, integridade do mirror, CI Windows/Linux e simulação de projeto derivado ainda não implementados.
-- Homologação manual: não necessária para HD-01; futuras etapas conforme critérios.
-- Evidência: a linha de base e o manifesto foram inspecionados pelo Host; nenhum teste local novo foi executado nesta alteração documental.
+- Branch-base: main; merge HD-01: 5bfa808a083a3df1422c144344aa5405900ef610.
+- Última etapa aprovada: HD-01 — governança, contexto mínimo, documentação e políticas de execução.
+- SHA de implementação revisado: 6dd4851510f1829a8f71f45abb4321f56ff475dc.
+- Evidências HD-01: CI push 48315955892 e CI PR 48315985384 concluídas com sucesso; PR #1 aprovado pelo usuário e mesclado. Nenhuma homologação manual necessária.
+- Etapa atual: HD-02 — proteção de cobertura do deploy.
+- Estado: READY_FOR_EXECUTION; branch feat/hd-02-deploy-coverage.
+- Próximas etapas: HD-03 integridade do mirror; HD-04 ferramentas determinísticas; HD-05 CI Windows/Linux; HD-06 simulação e revisão final.
+- Limites atuais: manifesto allowlist ainda pode omitir arquivos não classificados; novos comandos técnicos ainda não implementados.
 
-O Host atualiza este registro com SHA verificado, resultado da CI e aprovação quando houver evidência. Não guardar históricos extensos nem tentar registrar o SHA do próprio commit antes de existir.
+O Host atualiza este registro com SHA verificado, resultado da CI e aprovação quando houver evidência. O Executor registra implementação e testes, sem declarar aprovação. Não guardar históricos extensos nem tentar registrar o SHA do próprio commit antes de existir.
