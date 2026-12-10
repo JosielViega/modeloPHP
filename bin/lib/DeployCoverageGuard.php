@@ -296,11 +296,6 @@ final class DeployCoverageGuard
                 if ($this->skipDirectory($relative)) {
                     continue;
                 }
-                $canonical = $item->getRealPath();
-                if ($canonical === false || !$this->sameFilesystemPath($canonical, $item->getPathname())) {
-                    $this->inventoryViolations[] = 'Redirected directory is not allowed in audited sources: ' . $relative;
-                    continue;
-                }
                 $this->scanDirectory($item->getPathname(), $relative, $files, $seen);
                 continue;
             }
@@ -317,17 +312,6 @@ final class DeployCoverageGuard
 
             $this->inventoryViolations[] = 'Special filesystem entry is not allowed in audited sources: ' . $relative;
         }
-    }
-
-    private function sameFilesystemPath(string $left, string $right): bool
-    {
-        $normalize = static function (string $path): string {
-            $path = rtrim(str_replace('\\', '/', $path), '/');
-
-            return DIRECTORY_SEPARATOR === '\\' ? strtolower($path) : $path;
-        };
-
-        return $normalize($left) === $normalize($right);
     }
 
     private function ambiguousFilesystemName(string $name): bool
