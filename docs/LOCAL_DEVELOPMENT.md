@@ -12,7 +12,7 @@ composer check:changed -- --base=<commit>
 composer check:quick
 ```
 
-`check:quick` executa Composer validate, `check:changed` e `deploy:audit`; não roda PHPUnit completo nem gera o mirror. O Host continua definindo testes focados. Antes de concluir uma tarefa, execute os gates completos solicitados, normalmente incluindo `composer check`. Arquivos ignorados não entram na seleção Git, mas continuam sujeitos à auditoria completa do deploy quando relevantes.
+`check:quick` executa Composer validate, `check:changed` e `deploy:audit`; não roda PHPUnit completo nem gera o mirror. O Host continua definindo testes focados. A seleção staged identifica caminhos alterados, enquanto o lint direcionado valida o conteúdo atual desses caminhos no working tree, não o blob isolado do índice. Arquivos binários novos permanecem selecionados, mas não passam pela leitura textual de whitespace; links simbólicos, arquivos especiais e caminhos fora da raiz segura são rejeitados. Antes de concluir uma tarefa, execute os gates completos solicitados, normalmente incluindo `composer check`. Arquivos ignorados não entram na seleção Git, mas continuam sujeitos à auditoria completa do deploy quando relevantes.
 
 ## Configuração automática
 

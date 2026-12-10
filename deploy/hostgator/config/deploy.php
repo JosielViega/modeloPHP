@@ -41,6 +41,7 @@ return [
             'bin/lib/PhpLinter.php',
             'bin/lib/PortRegistry.php',
             'bin/lib/ProjectSetup.php',
+            'bin/lib/Subprocess.php',
             'bin/lint.php',
             'bin/migrate.php',
             'bin/port-release.php',

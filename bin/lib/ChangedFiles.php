@@ -6,6 +6,8 @@ namespace TemplateTools;
 
 use RuntimeException;
 
+require_once __DIR__ . '/Subprocess.php';
+
 final class ChangedFiles
 {
     public function __construct(
@@ -75,7 +77,7 @@ final class ChangedFiles
         sort($paths, SORT_STRING);
         $existing = [];
         foreach ($paths as $path) {
-            if (is_file($this->root . '/' . $path)) {
+            if ($this->safeRegularFile($path) !== null) {
                 $existing[] = $path;
             } else {
                 $deletedRecords[$path] = true;
@@ -157,25 +159,33 @@ final class ChangedFiles
     private function gitCheck(array $arguments): array
     {
         $result = $this->git($arguments, [0, 1, 2]);
+        $errors = [];
+        foreach (preg_split('/\R/', $result['stdout']) ?: [] as $line) {
+            if (preg_match('/^(.+):([0-9]+): (.+)$/', trim($line), $matches) !== 1) {
+                continue;
+            }
+            $category = $this->whitespaceCategory($matches[3]);
+            $errors[] = $matches[1] . ':' . $matches[2] . ': ' . $category . '.';
+        }
+
         if ($result['exitCode'] === 0) {
-            $lines = preg_split('/\R/', trim($result['stdout'])) ?: [];
-
-            return array_values(array_filter(array_map('trim', $lines)));
-        }
-        $lines = preg_split('/\R/', trim($result['stdout'] . PHP_EOL . $result['stderr'])) ?: [];
-        $lines = array_values(array_filter(array_map('trim', $lines)));
-        if ($lines === []) {
-            throw new RuntimeException('Git could not validate diff whitespace.');
+            return $errors;
         }
 
-        return $lines;
+        if ($errors !== [] && !preg_match('/(^|\R)\s*(fatal|error):/i', $result['stderr'])) {
+            return $errors;
+        }
+
+        $diagnostic = $this->compactDiagnostic($result['stderr']);
+        throw new RuntimeException('Git could not validate diff whitespace' . ($diagnostic !== '' ? ': ' . $diagnostic : '.'));
     }
 
     /** @return list<string> */
     private function untrackedWhitespaceErrors(string $relative): array
     {
-        $path = $this->root . '/' . $this->canonicalPath($relative);
-        if (!is_file($path)) {
+        $relative = $this->canonicalPath($relative);
+        $path = $this->safeRegularFile($relative);
+        if ($path === null) {
             return [];
         }
         $handle = fopen($path, 'rb');
@@ -185,6 +195,14 @@ final class ChangedFiles
         $errors = [];
         $line = 0;
         try {
+            $probe = fread($handle, 8000);
+            if ($probe === false) {
+                throw new RuntimeException('Unable to inspect untracked file whitespace: ' . $relative);
+            }
+            if (str_contains($probe, "\0")) {
+                return [];
+            }
+            rewind($handle);
             while (($contents = fgets($handle)) !== false) {
                 ++$line;
                 $contents = rtrim($contents, "\r\n");
@@ -201,7 +219,7 @@ final class ChangedFiles
 
     private function canonicalPath(string $path): string
     {
-        if ($path === '' || str_contains($path, "\0") || str_contains($path, '\\') || str_starts_with($path, '/')) {
+        if ($path === '' || preg_match('/[\x00-\x1F\x7F]/', $path) === 1 || str_contains($path, '\\') || str_contains($path, ':') || str_starts_with($path, '/')) {
             throw new RuntimeException('Git returned an unsafe path.');
         }
         foreach (explode('/', $path) as $segment) {
@@ -217,22 +235,78 @@ final class ChangedFiles
     private function git(array $arguments, array $allowedExitCodes = [0]): array
     {
         $command = array_merge([$this->gitBinary, '-C', $this->root], $arguments);
-        $descriptors = [1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
-        $process = proc_open($command, $descriptors, $pipes, $this->root, null, ['bypass_shell' => true]);
-        if (!is_resource($process)) {
-            throw new RuntimeException('Unable to start Git.');
-        }
-        $stdout = stream_get_contents($pipes[1]);
-        $stderr = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $exitCode = proc_close($process);
-        if (!in_array($exitCode, $allowedExitCodes, true)) {
-            $message = trim((string) $stderr);
+        $result = Subprocess::run($command, $this->root);
+        if (!in_array($result['exitCode'], $allowedExitCodes, true)) {
+            $message = $this->compactDiagnostic($result['stderr']);
             throw new RuntimeException('Git command failed' . ($message !== '' ? ': ' . $message : '.'));
         }
 
-        return ['stdout' => (string) $stdout, 'stderr' => (string) $stderr, 'exitCode' => $exitCode];
+        return $result;
+    }
+
+    private function safeRegularFile(string $relative): ?string
+    {
+        $relative = $this->canonicalPath($relative);
+        $root = realpath($this->root);
+        if ($root === false) {
+            throw new RuntimeException('Changed files root does not exist.');
+        }
+        $current = $root;
+        $segments = explode('/', $relative);
+        foreach ($segments as $index => $segment) {
+            $current .= DIRECTORY_SEPARATOR . $segment;
+            if (is_link($current)) {
+                throw new RuntimeException('Changed file path contains a symbolic link: ' . $relative);
+            }
+            if (!file_exists($current)) {
+                return null;
+            }
+            $resolved = realpath($current);
+            if ($resolved === false || !$this->withinRoot($resolved, $root)) {
+                throw new RuntimeException('Changed file path resolves outside the repository: ' . $relative);
+            }
+            if ($index < count($segments) - 1 && !is_dir($current)) {
+                throw new RuntimeException('Changed file path has an invalid ancestor: ' . $relative);
+            }
+        }
+        if (!is_file($current)) {
+            throw new RuntimeException('Changed file path is not a regular file: ' . $relative);
+        }
+
+        return $current;
+    }
+
+    private function withinRoot(string $path, string $root): bool
+    {
+        $path = str_replace('\\', '/', $path);
+        $root = rtrim(str_replace('\\', '/', $root), '/');
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $path = strtolower($path);
+            $root = strtolower($root);
+        }
+
+        return $path === $root || str_starts_with($path, $root . '/');
+    }
+
+    private function whitespaceCategory(string $diagnostic): string
+    {
+        $diagnostic = strtolower(trim($diagnostic, " \t."));
+        return match (true) {
+            str_contains($diagnostic, 'trailing whitespace') => 'trailing whitespace',
+            str_contains($diagnostic, 'space before tab') => 'space before tab in indent',
+            str_contains($diagnostic, 'blank line at eof') => 'new blank line at EOF',
+            default => 'whitespace error',
+        };
+    }
+
+    private function compactDiagnostic(string $diagnostic): string
+    {
+        $diagnostic = preg_replace('/\s+/', ' ', trim($diagnostic)) ?? '';
+        if (strlen($diagnostic) > 300) {
+            $diagnostic = substr($diagnostic, 0, 297) . '...';
+        }
+
+        return $diagnostic;
     }
 
     private function samePath(string $left, string $right): bool

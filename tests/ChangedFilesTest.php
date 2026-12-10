@@ -130,6 +130,62 @@ final class ChangedFilesTest extends TestCase
         self::assertNotEmpty($this->changes()->collect()['whitespaceErrors']);
     }
 
+    public function testIgnoresWhitespaceLikeBytesInNewBinaryFile(): void
+    {
+        $this->write('image.bin', "\x89BIN\0payload  \nmore\t \n");
+
+        $result = $this->changes()->collect();
+
+        self::assertContains('image.bin', $result['paths']);
+        self::assertSame([], $result['whitespaceErrors']);
+    }
+
+    public function testFindsWhitespaceInNewTextFile(): void
+    {
+        $this->write('new.txt', "safe\ninvalid  \n");
+
+        self::assertContains(
+            'new.txt:2: trailing whitespace.',
+            $this->changes()->collect()['whitespaceErrors'],
+        );
+    }
+
+    public function testWhitespaceDiagnosticDoesNotExposeChangedLineContents(): void
+    {
+        $secret = 'PRIVATE_VALUE_DO_NOT_REPORT';
+        $this->write('tracked.php', "<?php\n{$secret}  \n");
+
+        $diagnostic = implode("\n", $this->changes()->collect()['whitespaceErrors']);
+
+        self::assertStringContainsString('tracked.php:2: trailing whitespace.', $diagnostic);
+        self::assertStringNotContainsString($secret, $diagnostic);
+    }
+
+    public function testRejectsSymlinkWithoutReadingExternalSentinel(): void
+    {
+        $external = sys_get_temp_dir() . '/modelo-php-sentinel-' . bin2hex(random_bytes(6)) . '.php';
+        $sentinel = "external sentinel  \n";
+        file_put_contents($external, $sentinel);
+        $link = $this->root . '/linked.php';
+        if (!@symlink($external, $link)) {
+            @unlink($external);
+            self::markTestSkipped('Symbolic links are not available in this environment.');
+        }
+
+        try {
+            try {
+                $this->changes()->collect();
+                self::fail('A changed symbolic link must be rejected.');
+            } catch (RuntimeException $exception) {
+                self::assertStringContainsString('symbolic link', $exception->getMessage());
+            }
+            self::assertSame($sentinel, file_get_contents($external));
+        } finally {
+            @unlink($link);
+            @unlink($external);
+        }
+    }
+
     private function changes(): ChangedFiles
     {
         return new ChangedFiles($this->root);

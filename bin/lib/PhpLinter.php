@@ -6,6 +6,8 @@ namespace TemplateTools;
 
 use RuntimeException;
 
+require_once __DIR__ . '/Subprocess.php';
+
 final class PhpLinter
 {
     public function __construct(private readonly string $root)
@@ -24,8 +26,8 @@ final class PhpLinter
             if (strtolower(pathinfo($relative, PATHINFO_EXTENSION)) !== 'php') {
                 continue;
             }
-            $absolute = $this->root . '/' . $relative;
-            if (!is_file($absolute) || is_link($absolute)) {
+            $absolute = $this->safeRegularFile($relative);
+            if ($absolute === null) {
                 continue;
             }
             $paths[$relative] = $absolute;
@@ -47,7 +49,7 @@ final class PhpLinter
 
     private function canonicalPath(string $path): string
     {
-        if ($path === '' || str_contains($path, "\0") || str_contains($path, '\\') || str_starts_with($path, '/')) {
+        if ($path === '' || preg_match('/[\x00-\x1F\x7F]/', $path) === 1 || str_contains($path, '\\') || str_contains($path, ':') || str_starts_with($path, '/')) {
             throw new RuntimeException('Unsafe lint path.');
         }
         foreach (explode('/', $path) as $segment) {
@@ -62,22 +64,49 @@ final class PhpLinter
     /** @return array{stdout: string, stderr: string, exitCode: int} */
     private function run(array $command): array
     {
-        $process = proc_open(
-            $command,
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes,
-            $this->root,
-            null,
-            ['bypass_shell' => true],
-        );
-        if (!is_resource($process)) {
-            throw new RuntimeException('Unable to start the PHP linter.');
-        }
-        $stdout = stream_get_contents($pipes[1]);
-        $stderr = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
+        return Subprocess::run($command, $this->root);
+    }
 
-        return ['stdout' => (string) $stdout, 'stderr' => (string) $stderr, 'exitCode' => proc_close($process)];
+    private function safeRegularFile(string $relative): ?string
+    {
+        $root = realpath($this->root);
+        if ($root === false || !is_dir($root)) {
+            throw new RuntimeException('Lint root does not exist.');
+        }
+        $current = $root;
+        $segments = explode('/', $relative);
+        foreach ($segments as $index => $segment) {
+            $current .= DIRECTORY_SEPARATOR . $segment;
+            if (is_link($current)) {
+                throw new RuntimeException('Lint path contains a symbolic link: ' . $relative);
+            }
+            if (!file_exists($current)) {
+                return null;
+            }
+            $resolved = realpath($current);
+            if ($resolved === false || !$this->withinRoot($resolved, $root)) {
+                throw new RuntimeException('Lint path resolves outside the project root: ' . $relative);
+            }
+            if ($index < count($segments) - 1 && !is_dir($current)) {
+                throw new RuntimeException('Lint path has an invalid ancestor: ' . $relative);
+            }
+        }
+        if (!is_file($current)) {
+            throw new RuntimeException('Lint path is not a regular file: ' . $relative);
+        }
+
+        return $current;
+    }
+
+    private function withinRoot(string $path, string $root): bool
+    {
+        $path = str_replace('\\', '/', $path);
+        $root = rtrim(str_replace('\\', '/', $root), '/');
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $path = strtolower($path);
+            $root = strtolower($root);
+        }
+
+        return $path === $root || str_starts_with($path, $root . '/');
     }
 }

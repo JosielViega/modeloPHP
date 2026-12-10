@@ -13,6 +13,7 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - HD-03: confinamento canônico dos caminhos do pacote, inventários de origem/mirror com SHA-256, metadados versionados e verificação independente somente leitura por `composer deploy:verify`.
 - Correções HD-03.1: fingerprint do arquivo real do manifesto durante o build, caminhos de inventário canônicos sem normalização ambígua e retirada segura de `ready` antes da inspeção recursiva do mirror.
 - HD-04A: `check:changed`, `check:quick`, lint completo orientado pela classificação do deploy e inventário com detecção de duplicatas em conjunto indexado.
+- HD-04A.1: inspeção textual segura de arquivos novos, diagnósticos de whitespace compactos, confinamento de caminhos e captura de subprocessos sem bloqueio entre STDOUT/STDERR.
 
 - Guia permanente `docs/PLANO_DE_ESTUDO_E_REVISAO.md` para estudo ativo, revisão por fluxo e evolução segura do modelo.
 - Atalho no README para iniciar o estudo estruturado do projeto.

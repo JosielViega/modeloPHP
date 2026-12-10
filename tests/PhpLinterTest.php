@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use TemplateTools\PhpLinter;
 
 require_once dirname(__DIR__) . '/bin/lib/PhpLinter.php';
@@ -44,5 +45,19 @@ final class PhpLinterTest extends TestCase
         self::assertSame(['invalid.php', 'valid.php'], $result['paths']);
         self::assertCount(1, $result['errors']);
         self::assertStringStartsWith('invalid.php:', $result['errors'][0]);
+    }
+
+    public function testRejectsTraversalAndAmbiguousPaths(): void
+    {
+        $linter = new PhpLinter($this->root);
+
+        foreach (['../outside.php', 'nested/../outside.php', '/absolute.php', 'C:/absolute.php'] as $path) {
+            try {
+                $linter->lint([$path]);
+                self::fail('Unsafe path was accepted: ' . $path);
+            } catch (RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
     }
 }
