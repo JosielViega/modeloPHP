@@ -10,6 +10,7 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - `composer deploy:audit` com inventário do filesystem, classificação explícita, required production e bloqueio de omissões antes do build HostGator.
 - Testes de cobertura do deploy para novos scripts operacionais, arquivos ignorados/não versionados, conflitos, paths inseguros, symlinks e arquivos obrigatórios.
 - Correções HD-02.1: auditoria e mirror usam o mesmo inventário efetivo de produção, overlaps não são ocultados pelo pruning e toda tentativa de deploy invalida o pacote anterior antes dos gates.
+- HD-03: confinamento canônico dos caminhos do pacote, inventários de origem/mirror com SHA-256, metadados versionados e verificação independente somente leitura por `composer deploy:verify`.
 
 - Guia permanente `docs/PLANO_DE_ESTUDO_E_REVISAO.md` para estudo ativo, revisão por fluxo e evolução segura do modelo.
 - Atalho no README para iniciar o estudo estruturado do projeto.

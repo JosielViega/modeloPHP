@@ -11,6 +11,8 @@ composer deploy:hostgator
       ↓
 deploy/hostgator/mirror/
       ↓
+composer deploy:verify
+      ↓
 cópia manual para a hospedagem
 ```
 
@@ -23,9 +25,14 @@ Na raiz do projeto:
 ```bash
 composer deploy:audit
 composer deploy:hostgator
+composer deploy:verify
 ```
 
-O primeiro comando é somente leitura e audita o inventário real do projeto, inclusive arquivos novos não versionados ou ignorados pelo Git. O segundo começa invalidando o mirror e o `build-info.json` anteriores, antes de executar `composer check`. Assim, lint, teste, auditoria, manifesto ou build reprovados não deixam um pacote antigo apresentado como resultado da tentativa atual. O próprio builder repete a auditoria, copia exatamente os arquivos resultantes em `productionPaths`, instala dependências com o lockfile e valida a saída. Ao terminar, `deploy/hostgator/build-info.json` registra apenas data UTC, commit, versões das ferramentas, modo de instalação e quantidade de arquivos.
+O primeiro comando é somente leitura e audita o inventário real do projeto, inclusive arquivos novos não versionados ou ignorados pelo Git. O segundo começa invalidando o pacote anterior antes de executar `composer check`: remove primeiro a condição pronta em `build-info.json` e depois limpa o mirror. Assim, uma tentativa reprovada não deixa um pacote antigo apresentado como atual. O builder repete a auditoria, registra o inventário de `productionPaths`, copia a aplicação, instala dependências com o lockfile, inventaria o mirror e compara caminho, tamanho e SHA-256 antes de publicar metadados `ready`.
+
+`composer deploy:verify` é independente e somente leitura: não reconstrói, instala, corrige ou regenera hashes. Ele compara o manifesto e a origem atuais com `build-info.json` e com o mirror, detectando arquivos ausentes, modificados ou inesperados. Execute-o novamente imediatamente antes da cópia manual, especialmente se o working tree mudou desde o build. Uma alteração apenas documental não invalida o pacote quando manifesto e arquivos de produção permanecem iguais.
+
+`build-info.json` usa schema versionado e permanece fora do mirror e do Git. Ele registra UTC, estado Git quando disponível, versões, modo de instalação, hash do manifesto e inventários determinísticos da aplicação e do vendor. Os hashes são proteção de integridade operacional, não assinatura criptográfica de autenticidade.
 
 O manifesto versionado está em `deploy/hostgator/config/deploy.php`. Ao surgir uma nova área de produção, adicione-a conscientemente à lista `include`; o builder não adota diretórios novos automaticamente.
 
@@ -92,7 +99,13 @@ Nunca entram no mirror:
 
 Os exemplos em `server-config-examples/` ficam fora do mirror e não se chamam `.htaccess` de propósito.
 
-Se um nome protegido aparecer dentro de uma área de produção, a auditoria falha com diagnóstico; ela não copia nem oculta o arquivo. A auditoria classifica caminhos e aplica proteções determinísticas, mas não consegue inferir se todo arquivo é semanticamente necessário ao produto. Essa decisão continua humana. Verificação independente de hashes pertence à HD-03.
+Se um nome protegido aparecer dentro de uma área de produção, a auditoria falha com diagnóstico; ela não copia nem oculta o arquivo. A auditoria classifica caminhos e aplica proteções determinísticas, mas não consegue inferir se todo arquivo é semanticamente necessário ao produto. Essa decisão continua humana. O verifier comprova que o conjunto aprovado não mudou, sem inferir requisitos do produto.
+
+## Confinamento do pacote
+
+Antes de ler, criar, escrever ou excluir o pacote, as ferramentas determinam a raiz canônica do projeto e validam `deploy/` e `deploy/hostgator/`. Links simbólicos, junctions/redirecionamentos detectáveis, traversal e arquivos especiais são rejeitados; a remoção recursiva nunca segue links. Metadados temporários ficam no mesmo diretório validado e são publicados por rename somente depois da verificação.
+
+Essas verificações reduzem o risco de atingir caminhos externos e são cobertas por sentinelas em testes. Operações comuns de filesystem não oferecem transação contra um agente local malicioso trocando componentes exatamente após a validação; portanto não se alega proteção absoluta contra corridas intencionais. Execute o build apenas em uma árvore local confiável.
 
 > As regras de exemplo devem ser MESCLADAS manualmente ao `.htaccess` existente do servidor quando necessário; nunca substitua o arquivo inteiro automaticamente.
 
@@ -117,9 +130,10 @@ Não há caminho absoluto de conta embutido no template.
 2. Execute `composer deploy:audit` ao criar ou mover arquivos relevantes.
 3. Execute `composer check`.
 4. Execute `composer deploy:hostgator`.
-5. Revise `build-info.json` e o conteúdo de `mirror/`.
-6. Copie o conteúdo do mirror sobre os caminhos correspondentes no servidor.
-7. Preserve os arquivos e diretórios protegidos listados acima.
-8. Se houver migrations novas, execute-as em uma etapa separada e planejada.
+5. Execute `composer deploy:verify` e confirme `PASS`.
+6. Revise `build-info.json` e o conteúdo de `mirror/`.
+7. Copie o conteúdo do mirror sobre os caminhos correspondentes no servidor.
+8. Preserve os arquivos e diretórios protegidos listados acima.
+9. Se houver migrations novas, execute-as em uma etapa separada e planejada.
 
 O mirror representa apenas arquivos que podem ser atualizados. Ele não representa uma lista de arquivos que devem ser apagados do servidor; remoções de código antigo exigem revisão manual.

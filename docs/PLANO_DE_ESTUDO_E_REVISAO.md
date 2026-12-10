@@ -379,22 +379,23 @@ push ou pull request
 
 ### Fase 11 — Deploy HostGator
 
-**Leia em ordem:** `deploy/hostgator/`, `deploy/hostgator/config/deploy.php`, `bin/deploy-audit.php`, `bin/lib/DeployCoverageGuard.php`, `bin/build-hostgator-mirror.php`, `bin/lib/HostgatorMirrorBuilder.php`, README, exemplos do servidor e testes do deploy.
+**Leia em ordem:** `deploy/hostgator/`, `deploy/hostgator/config/deploy.php`, `bin/deploy-audit.php`, `bin/lib/DeployCoverageGuard.php`, `bin/build-hostgator-mirror.php`, `bin/lib/HostgatorPackagePaths.php`, `bin/lib/HostgatorMirrorBuilder.php`, `bin/verify-hostgator-mirror.php`, `bin/lib/HostgatorMirrorVerifier.php`, README, exemplos do servidor e testes do deploy.
 
-**Trace:** filesystem real -> `composer deploy:audit` -> classificação inequívoca e `productionPaths` -> `composer deploy:hostgator` -> invalidação do pacote anterior -> `composer check` -> nova auditoria no builder -> cópia exata de `productionPaths` -> mirror -> inspeção -> cópia manual -> servidor. O comando termina no mirror; não envia nem apaga arquivos remotos.
+**Trace:** filesystem real -> `composer deploy:audit` -> classificação inequívoca e `productionPaths` -> `composer deploy:hostgator` -> invalidação do pacote anterior -> `composer check` -> nova auditoria no builder -> inventário da origem -> cópia exata e vendor `--no-dev` -> inventário do mirror -> comparação de tamanho/SHA-256 -> metadados `ready` -> `composer deploy:verify` -> inspeção -> cópia manual -> servidor. Os comandos terminam no pacote local; não enviam nem apagam arquivos remotos.
 
-**Investigue:** allowlist `include`; categorias development/server-managed/persistent-data/generated/protected; regras de arquivo e diretório; overrides que excluem sem ampliar a allowlist; overlaps detectados antes do pruning; classificação individual de `bin/`; `required_production`; invalidação de mirror/build-info antes dos gates; proteções independentes; vendor `--no-dev --classmap-authoritative`; `.htaccess`; env; uploads; logs; migrations; configuração manual do servidor.
+**Investigue:** allowlist `include`; categorias e overrides; overlaps antes do pruning; `required_production`; invalidação que remove primeiro a condição `ready`; confinamento canônico de `deploy/hostgator`; inventários separados de aplicação/vendor; hashes SHA-256; mudança da origem durante/depois do build; verifier somente leitura; vendor `--no-dev --classmap-authoritative`; `.htaccess`; env; uploads; logs; migrations; configuração manual do servidor.
 
 **Exercícios:**
 
 1. Rode `composer deploy:audit` e explique contagens e código de saída.
 2. Crie mentalmente um novo cron em `bin/`: preveja a falha, a classificação exata e quando usar `required_production`.
 3. Rode o build e inspecione sem publicar.
-4. Justifique cada item da allowlist e das outras categorias.
-5. Confirme ausência de `.env`, PHPUnit e estado mutável.
-6. Liste “arquivos do código / ambiente / servidor / dados persistentes” e explique por que têm ciclos diferentes.
-7. Simule remoção de arquivo antigo e o risco de cópia manual.
-8. Compare document root `public/` com a alternativa da hospedagem.
+4. Rode `composer deploy:verify`, altere mentalmente um arquivo de origem/mirror e preveja `Missing`, `Modified` ou `Unexpected`.
+5. Justifique cada item da allowlist e das outras categorias.
+6. Confirme ausência de `.env`, PHPUnit e estado mutável.
+7. Liste “arquivos do código / ambiente / servidor / dados persistentes” e explique por que têm ciclos diferentes.
+8. Simule remoção de arquivo antigo e o risco de cópia manual.
+9. Compare document root `public/` com a alternativa da hospedagem.
 
 **Entregável:** checklist backup/build/inspeção/cópia/config/migration/smoke/recuperação.
 
@@ -506,12 +507,12 @@ Não invente autenticação/autorização. Use “não aplicável” ou “não 
 ### `composer deploy:hostgator`
 
 - **Entrada:** working tree, lockfile e manifesto.
-- **Orquestração:** o comando invalida o pacote anterior antes de `check`; `check` inclui `deploy:audit`; o builder audita novamente e copia somente o inventário efetivo `productionPaths`.
-- **Estado:** recria só o mirror configurado e grava build-info fora dele.
+- **Orquestração:** o comando invalida o pacote anterior antes de `check`; `check` inclui `deploy:audit`; o builder audita novamente, inventaria a origem, copia `productionPaths`, instala vendor, verifica hashes e publica metadados somente ao final.
+- **Estado:** recria só o mirror confinado e grava build-info versionado fora dele; `deploy:verify` relê e compara tudo sem escrever.
 - **Efeito:** Composer pode baixar pacotes; não acessa HostGator.
-- **Saída:** árvore mínima com vendor de produção e autoload autoritativo.
-- **Falha:** arquivo unclassified, conflito, regra inválida, item protegido, required production ausente, pacote dev ou Composer interrompem.
-- **Cobertura:** guard, manifesto, builder e comando no CI; a ferramenta não infere necessidade semântica, e cópia, Apache, migration e smoke remoto são manuais.
+- **Saída:** árvore mínima com vendor de produção, autoload autoritativo e inventário determinístico por tamanho/SHA-256.
+- **Falha:** arquivo unclassified, conflito, regra/caminho inseguro, item protegido, required production ausente, pacote dev, mudança de origem, divergência de hash ou Composer interrompem e removem a condição pronta.
+- **Cobertura:** guard, confinamento, manifesto, builder e verifier; hashes não são assinatura, a ferramenta não infere necessidade semântica, e cópia, Apache, migration e smoke remoto são manuais.
 
 ## Método de revisão de código produzido por IA
 

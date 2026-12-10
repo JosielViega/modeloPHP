@@ -68,6 +68,10 @@ final class HostgatorDeployManifestTest extends TestCase
 
         self::assertSame('@deploy:invalidate', $composer['scripts']['deploy:hostgator'][0]);
         self::assertSame('@check', $composer['scripts']['deploy:hostgator'][1]);
+        self::assertSame('@php bin/verify-hostgator-mirror.php', $composer['scripts']['deploy:verify']);
         self::assertContains('bin/invalidate-hostgator-package.php', $this->manifest['classifications']['development']);
+        self::assertContains('bin/verify-hostgator-mirror.php', $this->manifest['classifications']['development']);
+        self::assertContains('bin/lib/HostgatorMirrorVerifier.php', $this->manifest['classifications']['development']);
+        self::assertContains('bin/lib/HostgatorPackagePaths.php', $this->manifest['classifications']['development']);
     }
 }

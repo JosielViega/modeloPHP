@@ -74,6 +74,7 @@ composer test
 composer lint
 composer check
 composer deploy:audit
+composer deploy:verify
 composer port:status
 composer port:release
 ```
@@ -90,9 +91,10 @@ Para gerar uma pasta local pronta para atualização manual em hospedagem compar
 
 ```bash
 composer deploy:hostgator
+composer deploy:verify
 ```
 
-O mirror gerado fica em `deploy/hostgator/mirror/`, fora do Git. Consulte [deploy para HostGator/cPanel](deploy/hostgator/README.md).
+O mirror gerado fica em `deploy/hostgator/mirror/`, fora do Git. `deploy:verify` é somente leitura e compara origem, manifesto, metadados e mirror por tamanho e SHA-256; execute-o novamente antes da cópia manual. Consulte [deploy para HostGator/cPanel](deploy/hostgator/README.md).
 
 ## Estrutura
 
@@ -177,7 +179,7 @@ No cenário ideal, configure o domínio/subdomínio para a pasta `public/`. Mant
 
 Quando o provedor não permitir alterar o Document Root, mantenha o projeto fora de `public_html`, copie apenas o conteúdo de `public/` para `public_html` e ajuste os caminhos do front controller para a localização privada real. Não copie `.env`, `vendor` ou código interno para uma área publicamente acessível. Confirme com o provedor o caminho absoluto, suporte a PHP 8.2+, Composer, `mod_rewrite` e regras `.htaccess`; não adicione handlers PHP específicos do cPanel ao template.
 
-O comando `composer deploy:hostgator` invalida o pacote local anterior antes dos gates, audita o inventário real e gera um mirror com `vendor` de produção. A allowlist `include` autoriza produção; o builder copia exatamente o inventário efetivo aprovado, respeitando overrides de desenvolvimento. Todo outro arquivo deve ser explicitamente classificado como desenvolvimento, gerenciado pelo servidor, dado persistente, gerado ou protegido. Scripts de `bin/` são classificados individualmente. O build nunca inclui `.env`, `.htaccess`, configurações PHP do servidor, uploads, logs ou cache, e nunca envia ou apaga arquivos remotos. As regras Apache de exemplo devem ser mescladas manualmente na primeira instalação. Migrations também permanecem uma etapa separada.
+O comando `composer deploy:hostgator` invalida o pacote local anterior antes dos gates, audita o inventário real e gera um mirror com `vendor` de produção. A allowlist `include` autoriza produção; o builder copia exatamente o inventário efetivo aprovado, respeitando overrides de desenvolvimento, registra hashes SHA-256 e só publica metadados `ready` depois de verificar completude e integridade. `composer deploy:verify` repete essa comparação sem reconstruir ou alterar o pacote. Todo outro arquivo deve ser explicitamente classificado como desenvolvimento, gerenciado pelo servidor, dado persistente, gerado ou protegido. Scripts de `bin/` são classificados individualmente. O build nunca inclui `.env`, `.htaccess`, configurações PHP do servidor, uploads, logs ou cache, e nunca envia ou apaga arquivos remotos. As regras Apache de exemplo devem ser mescladas manualmente na primeira instalação. Migrations também permanecem uma etapa separada.
 
 ## Rotas incluídas
 

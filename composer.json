@@ -38,6 +38,7 @@
         "test": "@php vendor/bin/phpunit",
         "deploy:audit": "@php bin/deploy-audit.php",
         "deploy:invalidate": "@php bin/invalidate-hostgator-package.php",
+        "deploy:verify": "@php bin/verify-hostgator-mirror.php",
         "check": [
             "@composer validate --strict",
             "@lint",
