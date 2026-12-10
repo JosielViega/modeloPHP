@@ -25,7 +25,7 @@ composer deploy:audit
 composer deploy:hostgator
 ```
 
-O primeiro comando é somente leitura e audita o inventário real do projeto, inclusive arquivos novos não versionados ou ignorados pelo Git. O segundo também executa `composer check`, que inclui a auditoria, e o próprio builder repete o guard antes de tocar no mirror. Depois ele limpa somente o mirror local anterior, copia a allowlist de produção, instala dependências com o lockfile e valida a saída. Ao terminar, `deploy/hostgator/build-info.json` registra apenas data UTC, commit, versões das ferramentas, modo de instalação e quantidade de arquivos.
+O primeiro comando é somente leitura e audita o inventário real do projeto, inclusive arquivos novos não versionados ou ignorados pelo Git. O segundo começa invalidando o mirror e o `build-info.json` anteriores, antes de executar `composer check`. Assim, lint, teste, auditoria, manifesto ou build reprovados não deixam um pacote antigo apresentado como resultado da tentativa atual. O próprio builder repete a auditoria, copia exatamente os arquivos resultantes em `productionPaths`, instala dependências com o lockfile e valida a saída. Ao terminar, `deploy/hostgator/build-info.json` registra apenas data UTC, commit, versões das ferramentas, modo de instalação e quantidade de arquivos.
 
 O manifesto versionado está em `deploy/hostgator/config/deploy.php`. Ao surgir uma nova área de produção, adicione-a conscientemente à lista `include`; o builder não adota diretórios novos automaticamente.
 
@@ -41,7 +41,11 @@ Cada arquivo inventariado precisa de exatamente uma classificação:
 - `protected`: arquivo local proibido no mirror;
 - `unclassified`: estado de erro que bloqueia auditoria e build.
 
-Regras de diretório terminam em `/` e respeitam segmentos: `app/` não cobre `app-backup/`. Regras de arquivo não terminam em barra. Caminhos absolutos, traversal, globs e symlinks inseguros são rejeitados. `classification_overrides` admite somente exceção de arquivo exata e documentada; as proteções de segurança continuam independentes.
+Regras de diretório terminam em `/` e respeitam segmentos: `app/` não cobre `app-backup/`. Regras de arquivo não terminam em barra e nunca autorizam a cópia recursiva de um diretório. Caminhos absolutos, traversal, globs e symlinks inseguros são rejeitados. O arquivo `.git` usado por worktrees e o diretório `.git/` normal são metadados gerados distintos e não entram no mirror.
+
+`classification_overrides` admite somente exceção de arquivo exata e documentada. Um override `development` dentro de uma área incluída remove o arquivo do inventário efetivo de produção e do mirror. Um override `production` não amplia a allowlist: fora de `include`, ele falha. Proteções de segurança são verificadas contra a cobertura da allowlist antes do override, portanto `.env`, chaves e outros itens protegidos não podem ser ocultados por reclassificação.
+
+Regras sobrepostas entre categorias falham antes do inventário recursivo. Assim, uma inclusão específica dentro de `vendor/`, mirror, uploads, logs, cache ou outro diretório pruned é diagnosticada sem percorrer seu conteúdo.
 
 Todo script atual em `bin/` é classificado individualmente. Nunca inclua `bin/` inteiro. Para tornar um cron necessário em produção, adicione o arquivo exato a `include` e, quando sua ausência deva bloquear o release, também a `required_production`:
 

@@ -27,26 +27,25 @@ final class HostgatorMirrorBuilder
     /** @return array{files: int, composerVersion: string, commit: ?string} */
     public function build(): array
     {
-        $this->assertProjectInputs();
+        $this->invalidate();
         $audit = (new DeployCoverageGuard($this->root, $this->manifest))->audit();
         if (!DeployCoverageGuard::passed($audit)) {
-            $this->removeMirror();
             throw new RuntimeException(rtrim(DeployCoverageGuard::format($audit)));
         }
 
-        $this->removeMirror();
+        $this->assertProjectInputs();
         $this->createDirectory($this->mirror);
 
         try {
-            foreach ($this->manifest['include'] as $relativePath) {
-                $this->copyAllowedPath((string) $relativePath);
+            foreach ($audit['productionPaths'] as $relativePath) {
+                $this->copyProductionFile($relativePath);
             }
 
             fwrite(STDOUT, 'Application files copied.' . PHP_EOL);
             $composerVersion = $this->installProductionDependencies();
             fwrite(STDOUT, 'Production Composer dependencies installed.' . PHP_EOL);
 
-            $this->validate();
+            $this->validate($audit['productionPaths']);
             fwrite(STDOUT, 'Protected server files excluded.' . PHP_EOL);
             fwrite(STDOUT, 'Uploads excluded.' . PHP_EOL);
             fwrite(STDOUT, 'Logs excluded.' . PHP_EOL);
@@ -59,12 +58,13 @@ final class HostgatorMirrorBuilder
 
             return ['files' => $files, 'composerVersion' => $composerVersion, 'commit' => $commit];
         } catch (\Throwable $exception) {
-            $this->removeMirror();
+            $this->invalidate();
             throw $exception;
         }
     }
 
-    public function validate(): void
+    /** @param list<string> $expectedProduction */
+    public function validate(array $expectedProduction = []): void
     {
         $required = array_merge($this->manifest['required_production'], [
             'vendor/autoload.php',
@@ -75,6 +75,12 @@ final class HostgatorMirrorBuilder
             $normalized = rtrim(str_replace('\\', '/', (string) $path), '/');
             if (!file_exists($this->mirror . '/' . $normalized)) {
                 throw new RuntimeException('Required production item is missing: ' . $normalized);
+            }
+        }
+
+        foreach ($expectedProduction as $path) {
+            if (!is_file($this->mirror . '/' . $path)) {
+                throw new RuntimeException('Audited production file is missing from mirror: ' . $path);
             }
         }
 
@@ -112,46 +118,26 @@ final class HostgatorMirrorBuilder
         }
     }
 
-    private function copyAllowedPath(string $relativePath): void
+    public function invalidate(): void
+    {
+        $this->removeMirror();
+        $this->removeBuildInfo();
+    }
+
+    private function copyProductionFile(string $relativePath): void
     {
         $relativePath = rtrim(str_replace('\\', '/', $relativePath), '/');
         $source = $this->root . '/' . $relativePath;
         $destination = $this->mirror . '/' . $relativePath;
 
-        if (is_link($source)) {
+        if (is_link($source) || !is_file($source)) {
             throw new RuntimeException('Symbolic links are not allowed in deployment sources: ' . $relativePath);
         }
 
-        if (is_file($source)) {
-            $this->assertSafeRelativePath($relativePath);
-            $this->createDirectory(dirname($destination));
-            if (!copy($source, $destination)) {
-                throw new RuntimeException('Unable to copy production file: ' . $relativePath);
-            }
-            return;
-        }
-
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::SELF_FIRST,
-        );
-
-        $this->createDirectory($destination);
-        foreach ($iterator as $item) {
-            $sourcePath = $item->getPathname();
-            $child = $relativePath . '/' . str_replace('\\', '/', substr($sourcePath, strlen($source) + 1));
-            $target = $this->mirror . '/' . $child;
-
-            if ($item->isLink()) {
-                throw new RuntimeException('Symbolic links are not allowed in deployment sources: ' . $child);
-            }
-
-            $this->assertSafeRelativePath($child);
-            if ($item->isDir()) {
-                $this->createDirectory($target);
-            } elseif (!copy($sourcePath, $target)) {
-                throw new RuntimeException('Unable to copy production file: ' . $child);
-            }
+        $this->assertSafeRelativePath($relativePath);
+        $this->createDirectory(dirname($destination));
+        if (!copy($source, $destination)) {
+            throw new RuntimeException('Unable to copy production file: ' . $relativePath);
         }
     }
 
@@ -250,6 +236,24 @@ final class HostgatorMirrorBuilder
 
         if (!rmdir($this->mirror)) {
             throw new RuntimeException('Unable to clean the generated mirror directory.');
+        }
+    }
+
+    private function removeBuildInfo(): void
+    {
+        $path = $this->root . '/deploy/hostgator/build-info.json';
+        $expected = str_replace('\\', '/', $this->root . '/deploy/hostgator/build-info.json');
+        if (str_replace('\\', '/', $path) !== $expected) {
+            throw new RuntimeException('Refusing to remove an unexpected build-info path.');
+        }
+        if (is_link($path) || is_file($path)) {
+            if (!unlink($path)) {
+                throw new RuntimeException('Unable to invalidate build-info.json.');
+            }
+            return;
+        }
+        if (file_exists($path)) {
+            throw new RuntimeException('Refusing to remove non-file build-info path.');
         }
     }
 

@@ -135,6 +135,57 @@ final class HostgatorMirrorBuilderTest extends TestCase
         self::assertGreaterThan(0, $result['files']);
     }
 
+    public function testDevelopmentOverrideIsNotCopiedFromProductionDirectory(): void
+    {
+        $this->prepareBuildSource();
+        $this->writeSource('app/AGENTS.md', 'development only');
+        $this->manifest['classification_overrides']['app/AGENTS.md'] = 'development';
+        $this->writeFakeComposer();
+
+        $this->builder($this->root . '/composer.phar')->build();
+
+        self::assertFileExists($this->mirror . '/app/.keep');
+        self::assertFileDoesNotExist($this->mirror . '/app/AGENTS.md');
+    }
+
+    public function testInvalidationRemovesPreviousMirrorAndBuildInfo(): void
+    {
+        $this->writeSource('deploy/hostgator/build-info.json', '{"old":true}');
+
+        $this->builder()->invalidate();
+
+        self::assertDirectoryDoesNotExist($this->mirror);
+        self::assertFileDoesNotExist($this->root . '/deploy/hostgator/build-info.json');
+    }
+
+    public function testInvalidManifestDoesNotLeavePreviousPackageReady(): void
+    {
+        $this->prepareBuildSource();
+        $this->writeSource('deploy/hostgator/build-info.json', '{"old":true}');
+        unset($this->manifest['classifications']);
+
+        try {
+            $this->builder()->build();
+            self::fail('Invalid manifest should prevent the build.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertStringContainsString('classifications', $exception->getMessage());
+        }
+
+        self::assertDirectoryDoesNotExist($this->mirror);
+        self::assertFileDoesNotExist($this->root . '/deploy/hostgator/build-info.json');
+    }
+
+    public function testGitWorktreeMetadataFileIsNotCopied(): void
+    {
+        $this->prepareBuildSource();
+        $this->writeSource('.git', 'gitdir: ../.git/worktrees/example');
+        $this->writeFakeComposer();
+
+        $this->builder($this->root . '/composer.phar')->build();
+
+        self::assertFileDoesNotExist($this->mirror . '/.git');
+    }
+
     private function builder(string $composerBinary = 'composer'): HostgatorMirrorBuilder
     {
         return new HostgatorMirrorBuilder($this->root, $this->manifest, $composerBinary);

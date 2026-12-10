@@ -9,7 +9,7 @@ Use para localizar módulos. Consulte somente as linhas pertinentes à tarefa.
 | Segurança | app/Core/{Session,Csrf,ErrorHandler,Logger}.php, app/Validation/Validator.php, app/Helpers/functions.php | tests/{Csrf,Validator,Helpers}Test.php, docs/SECURITY.md |
 | Configuração e banco | .env.example, config/{app,database}.php, app/Core/Database.php, bin/migrate.php, database/migrations/ | docs/ARCHITECTURE.md |
 | Desenvolvimento local | bin/{setup,serve,server-router,port-status,port-release}.php, bin/lib/{Port,PortRegistry,ProjectSetup}.php | tests/{Port,PortRegistry,ProjectSetup}Test.php, docs/LOCAL_DEVELOPMENT.md |
-| Deploy | bin/{deploy-audit,build-hostgator-mirror}.php, bin/lib/{DeployCoverageGuard,HostgatorMirrorBuilder}.php, deploy/hostgator/config/deploy.php | tests/{DeployCoverageGuard,HostgatorDeployManifest,HostgatorMirrorBuilder}Test.php, deploy/hostgator/README.md |
+| Deploy | bin/{deploy-audit,invalidate-hostgator-package,build-hostgator-mirror}.php, bin/lib/{DeployCoverageGuard,HostgatorMirrorBuilder}.php, deploy/hostgator/config/deploy.php | tests/{DeployCoverageGuard,HostgatorDeployManifest,HostgatorMirrorBuilder}Test.php, deploy/hostgator/README.md |
 | Qualidade | composer.json, bin/lint.php, phpunit.xml, .github/workflows/ci.yml | tests/ |
 | Estudo | docs/PLANO_DE_ESTUDO_E_REVISAO.md | roteiro de aprendizagem e revisão |
 

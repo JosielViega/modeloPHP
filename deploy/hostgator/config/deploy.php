@@ -29,6 +29,7 @@ return [
             'AGENTS.md',
             'bin/build-hostgator-mirror.php',
             'bin/deploy-audit.php',
+            'bin/invalidate-hostgator-package.php',
             'bin/lib/DeployCoverageGuard.php',
             'bin/lib/HostgatorMirrorBuilder.php',
             'bin/lib/Port.php',
@@ -61,6 +62,7 @@ return [
             'storage/logs/',
         ],
         'generated' => [
+            '.git',
             '.git/',
             '.phpunit.cache/',
             'composer-installer.sig',

@@ -50,6 +50,37 @@ final class DeployCoverageGuardTest extends TestCase
 
         self::assertTrue(DeployCoverageGuard::passed($result));
         self::assertSame(1, $result['productionFiles']);
+        self::assertSame(['app/index.php'], $result['productionPaths']);
+    }
+
+    public function testDevelopmentOverrideInsideProductionDirectoryChangesEffectiveInventory(): void
+    {
+        $this->write('app/AGENTS.md', 'development instructions');
+        $this->manifest['classification_overrides']['app/AGENTS.md'] = 'development';
+
+        $result = $this->audit();
+        self::assertTrue(DeployCoverageGuard::passed($result));
+        self::assertSame(['app/index.php'], $result['productionPaths']);
+    }
+
+    public function testRejectsProductionOverrideOutsideAllowlist(): void
+    {
+        $this->write('ops/cron.php');
+        $this->manifest['classification_overrides']['ops/cron.php'] = 'production';
+
+        $result = $this->audit();
+        self::assertFalse(DeployCoverageGuard::passed($result));
+        self::assertStringContainsString('outside the include allowlist', implode('\n', $result['violations']));
+    }
+
+    public function testProtectedFileCannotBypassSecurityWithDevelopmentOverride(): void
+    {
+        $this->write('app/.env', 'SECRET=value');
+        $this->manifest['classification_overrides']['app/.env'] = 'development';
+
+        $result = $this->audit();
+        self::assertFalse(DeployCoverageGuard::passed($result));
+        self::assertStringContainsString('app/.env', implode('\n', $result['violations']));
     }
 
     public function testReportsNewUnclassifiedFile(): void
@@ -141,6 +172,24 @@ final class DeployCoverageGuardTest extends TestCase
         );
     }
 
+    public function testDetectsProductionRuleInsidePrunedGeneratedDirectory(): void
+    {
+        $this->write('build/app.js', 'generated');
+        $this->manifest['include'][] = 'build/app.js';
+
+        $result = $this->audit();
+        self::assertSame(['production', 'generated'], $result['conflicts']['build/app.js']);
+    }
+
+    public function testDetectsProductionRuleInsidePrunedPersistentDirectory(): void
+    {
+        $this->write('uploads/cron.php');
+        $this->manifest['include'][] = 'uploads/cron.php';
+
+        $result = $this->audit();
+        self::assertSame(['production', 'persistent-data'], $result['conflicts']['uploads/cron.php']);
+    }
+
     public function testRejectsInvalidManifestRule(): void
     {
         $this->manifest['classifications']['development'][] = 'docs/*';
@@ -209,6 +258,29 @@ final class DeployCoverageGuardTest extends TestCase
         self::assertTrue(DeployCoverageGuard::passed($this->audit()));
     }
 
+    public function testAcceptsGitMetadataFileUsedByWorktrees(): void
+    {
+        $this->write('.git', 'gitdir: ../.git/worktrees/example');
+
+        $result = $this->audit();
+        self::assertTrue(DeployCoverageGuard::passed($result));
+        self::assertNotContains('.git', $result['productionPaths']);
+    }
+
+    public function testFileRuleDoesNotAuthorizeDirectoryRecursively(): void
+    {
+        $this->write('assets/app.js', 'asset');
+        $this->manifest['include'][] = 'assets';
+
+        $result = $this->audit();
+        self::assertFalse(DeployCoverageGuard::passed($result));
+        self::assertStringContainsString(
+            'Production file rule references a directory: assets',
+            implode('\n', $result['violations']),
+        );
+        self::assertContains('assets/app.js', $result['unclassified']);
+    }
+
     public function testFormatsCompactSuccessAndFailureOutput(): void
     {
         $success = DeployCoverageGuard::format($this->audit());
@@ -243,7 +315,7 @@ final class DeployCoverageGuardTest extends TestCase
                 'development' => ['.gitignore'],
                 'server-managed' => [],
                 'persistent-data' => ['uploads/'],
-                'generated' => ['.git/', 'build/', 'node_modules/', 'vendor/'],
+                'generated' => ['.git', '.git/', 'build/', 'node_modules/', 'vendor/'],
                 'protected' => ['.env'],
             ],
             'classification_overrides' => [],

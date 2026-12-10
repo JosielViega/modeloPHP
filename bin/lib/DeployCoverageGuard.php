@@ -38,6 +38,7 @@ final class DeployCoverageGuard
     /**
      * @return array{
      *     productionFiles: int,
+     *     productionPaths: list<string>,
      *     unclassified: list<string>,
      *     conflicts: array<string, list<string>>,
      *     violations: list<string>
@@ -48,13 +49,14 @@ final class DeployCoverageGuard
         $this->prepareManifest();
         $this->inventoryViolations = [];
 
-        $productionFiles = 0;
+        $productionPaths = [];
         $unclassified = [];
-        $conflicts = [];
-        $violations = [];
+        $conflicts = $this->ruleConflicts();
+        $violations = $this->manifestSourceViolations();
 
         foreach ($this->inventory() as $path) {
             $categories = $this->categoriesFor($path);
+            $allowlisted = $this->matchesCategory($path, 'production');
 
             if ($categories === []) {
                 $unclassified[] = $path;
@@ -65,12 +67,19 @@ final class DeployCoverageGuard
                 $conflicts[$path] = $categories;
             }
 
-            if (in_array('production', $categories, true)) {
-                $productionFiles++;
+            if (($this->overrides[$path] ?? null) === 'production' && !$allowlisted) {
+                $violations[] = 'Production override is outside the include allowlist: ' . $path;
+            }
+
+            if ($allowlisted) {
                 $securityIssue = $this->securityIssue($path);
                 if ($securityIssue !== null) {
                     $violations[] = $securityIssue;
                 }
+            }
+
+            if (in_array('production', $categories, true)) {
+                $productionPaths[] = $path;
             }
         }
 
@@ -78,12 +87,14 @@ final class DeployCoverageGuard
         array_push($violations, ...$this->requiredProductionViolations());
 
         sort($unclassified, SORT_STRING);
+        sort($productionPaths, SORT_STRING);
         ksort($conflicts, SORT_STRING);
         $violations = array_values(array_unique($violations));
         sort($violations, SORT_STRING);
 
         return [
-            'productionFiles' => $productionFiles,
+            'productionFiles' => count($productionPaths),
+            'productionPaths' => $productionPaths,
             'unclassified' => $unclassified,
             'conflicts' => $conflicts,
             'violations' => $violations,
@@ -98,7 +109,7 @@ final class DeployCoverageGuard
             && $result['violations'] === [];
     }
 
-    /** @param array{productionFiles: int, unclassified: list<string>, conflicts: array<string, list<string>>, violations: list<string>} $result */
+    /** @param array{productionFiles: int, productionPaths?: list<string>, unclassified: list<string>, conflicts: array<string, list<string>>, violations: list<string>} $result */
     public static function format(array $result): string
     {
         if (self::passed($result)) {
@@ -289,6 +300,68 @@ final class DeployCoverageGuard
             && in_array($categories[0], ['generated', 'persistent-data'], true);
     }
 
+    /** @return array<string, list<string>> */
+    private function ruleConflicts(): array
+    {
+        $conflicts = [];
+        $categories = array_keys($this->rules);
+
+        for ($leftIndex = 0; $leftIndex < count($categories); $leftIndex++) {
+            for ($rightIndex = $leftIndex + 1; $rightIndex < count($categories); $rightIndex++) {
+                $leftCategory = $categories[$leftIndex];
+                $rightCategory = $categories[$rightIndex];
+                foreach ($this->rules[$leftCategory] as $leftRule) {
+                    foreach ($this->rules[$rightCategory] as $rightRule) {
+                        if (!$this->rulesOverlap($leftRule, $rightRule)) {
+                            continue;
+                        }
+
+                        $specific = strlen($leftRule['path']) >= strlen($rightRule['path'])
+                            ? $leftRule
+                            : $rightRule;
+                        $key = $specific['path'] . ($specific['directory'] ? '/' : '');
+                        $conflicts[$key] = [$leftCategory, $rightCategory];
+                    }
+                }
+            }
+        }
+
+        return $conflicts;
+    }
+
+    /** @return list<string> */
+    private function manifestSourceViolations(): array
+    {
+        $violations = [];
+        foreach ($this->rules['production'] as $rule) {
+            $source = rtrim($this->root, '/\\') . '/' . $rule['path'];
+            $label = $rule['path'] . ($rule['directory'] ? '/' : '');
+
+            if (!file_exists($source) && !is_link($source)) {
+                $violations[] = 'Manifest include does not exist: ' . $label;
+                continue;
+            }
+            if (is_link($source)) {
+                $violations[] = 'Symbolic link is not allowed in production rules: ' . $label;
+                continue;
+            }
+            if ($rule['directory'] && !is_dir($source)) {
+                $violations[] = 'Production directory rule does not reference a directory: ' . $label;
+            }
+            if (!$rule['directory'] && is_dir($source)) {
+                $violations[] = 'Production file rule references a directory: ' . $label;
+            }
+        }
+
+        foreach ($this->overrides as $path => $category) {
+            if ($category === 'production' && !$this->matchesCategory($path, 'production')) {
+                $violations[] = 'Production override is outside the include allowlist: ' . $path;
+            }
+        }
+
+        return $violations;
+    }
+
     /** @return list<string> */
     private function categoriesFor(string $path): array
     {
@@ -308,6 +381,33 @@ final class DeployCoverageGuard
         }
 
         return $categories;
+    }
+
+    private function matchesCategory(string $path, string $category): bool
+    {
+        foreach ($this->rules[$category] as $rule) {
+            if ($this->matches($path, $rule)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array{path: string, directory: bool} $left
+     * @param array{path: string, directory: bool} $right
+     */
+    private function rulesOverlap(array $left, array $right): bool
+    {
+        if ($left['path'] === $right['path']) {
+            return true;
+        }
+        if ($left['directory'] && str_starts_with($right['path'], $left['path'] . '/')) {
+            return true;
+        }
+
+        return $right['directory'] && str_starts_with($left['path'], $right['path'] . '/');
     }
 
     /** @param array{path: string, directory: bool} $rule */

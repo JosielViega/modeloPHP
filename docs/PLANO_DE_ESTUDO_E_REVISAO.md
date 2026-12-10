@@ -381,9 +381,9 @@ push ou pull request
 
 **Leia em ordem:** `deploy/hostgator/`, `deploy/hostgator/config/deploy.php`, `bin/deploy-audit.php`, `bin/lib/DeployCoverageGuard.php`, `bin/build-hostgator-mirror.php`, `bin/lib/HostgatorMirrorBuilder.php`, README, exemplos do servidor e testes do deploy.
 
-**Trace:** filesystem real -> `composer deploy:audit` -> classificação inequívoca -> `composer deploy:hostgator` -> `composer check` -> nova auditoria no builder -> mirror -> inspeção -> cópia manual -> servidor. O comando termina no mirror; não envia nem apaga arquivos remotos.
+**Trace:** filesystem real -> `composer deploy:audit` -> classificação inequívoca e `productionPaths` -> `composer deploy:hostgator` -> invalidação do pacote anterior -> `composer check` -> nova auditoria no builder -> cópia exata de `productionPaths` -> mirror -> inspeção -> cópia manual -> servidor. O comando termina no mirror; não envia nem apaga arquivos remotos.
 
-**Investigue:** allowlist `include`; categorias development/server-managed/persistent-data/generated/protected; regras de arquivo e diretório; classificação individual de `bin/`; `required_production`; conflitos e unclassified; proteções independentes; vendor `--no-dev --classmap-authoritative`; `.htaccess`; env; uploads; logs; migrations; `build-info.json` fora do mirror; configuração manual do servidor.
+**Investigue:** allowlist `include`; categorias development/server-managed/persistent-data/generated/protected; regras de arquivo e diretório; overrides que excluem sem ampliar a allowlist; overlaps detectados antes do pruning; classificação individual de `bin/`; `required_production`; invalidação de mirror/build-info antes dos gates; proteções independentes; vendor `--no-dev --classmap-authoritative`; `.htaccess`; env; uploads; logs; migrations; configuração manual do servidor.
 
 **Exercícios:**
 
@@ -506,7 +506,7 @@ Não invente autenticação/autorização. Use “não aplicável” ou “não 
 ### `composer deploy:hostgator`
 
 - **Entrada:** working tree, lockfile e manifesto.
-- **Orquestração:** `check` inclui `deploy:audit`; o entrypoint e `HostgatorMirrorBuilder` auditam novamente antes de construir.
+- **Orquestração:** o comando invalida o pacote anterior antes de `check`; `check` inclui `deploy:audit`; o builder audita novamente e copia somente o inventário efetivo `productionPaths`.
 - **Estado:** recria só o mirror configurado e grava build-info fora dele.
 - **Efeito:** Composer pode baixar pacotes; não acessa HostGator.
 - **Saída:** árvore mínima com vendor de produção e autoload autoritativo.

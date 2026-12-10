@@ -56,4 +56,18 @@ final class HostgatorDeployManifestTest extends TestCase
         self::assertNotContains('bin/', $development);
         self::assertContains('public/index.php', $this->manifest['required_production']);
     }
+
+    public function testDeployInvalidatesPreviousPackageBeforeAnyGate(): void
+    {
+        $composer = json_decode(
+            (string) file_get_contents(dirname(__DIR__) . '/composer.json'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        self::assertSame('@deploy:invalidate', $composer['scripts']['deploy:hostgator'][0]);
+        self::assertSame('@check', $composer['scripts']['deploy:hostgator'][1]);
+        self::assertContains('bin/invalidate-hostgator-package.php', $this->manifest['classifications']['development']);
+    }
 }
