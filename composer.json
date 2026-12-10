@@ -36,12 +36,17 @@
         "migrate": "@php bin/migrate.php",
         "lint": "@php bin/lint.php",
         "test": "@php vendor/bin/phpunit",
+        "deploy:audit": "@php bin/deploy-audit.php",
+        "deploy:invalidate": "@php bin/invalidate-hostgator-package.php",
+        "deploy:verify": "@php bin/verify-hostgator-mirror.php",
         "check": [
             "@composer validate --strict",
             "@lint",
-            "@test"
+            "@test",
+            "@deploy:audit"
         ],
         "deploy:hostgator": [
+            "@deploy:invalidate",
             "@check",
             "@php bin/build-hostgator-mirror.php"
         ]

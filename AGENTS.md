@@ -31,7 +31,7 @@ Este repositório usa Host-Driven Development. O usuário é dono do produto e a
 - Atualize CODEBASE_MAP apenas quando mudarem pontos de entrada, módulos ou localização de testes. Atualize o plano de estudo quando mudar a estrutura conceitual; não o transforme em changelog.
 - Toda alteração que crie ou mova arquivo de runtime, asset, migration, script de cron/CLI de produção ou artefato gerado deve verificar a classificação do deploy e a presença real no mirror.
 - Preserve allowlist e proteções. Não inclua bin/ inteiro para resolver um script operacional; não copie .env, .htaccess do servidor, uploads, logs, cache, testes ou secrets.
-- Enquanto as novas ferramentas de auditoria estiverem pendentes, confira manualmente o manifesto e o mirror para os caminhos afetados e execute composer deploy:hostgator quando pertinente. Quando implementadas, siga os comandos oficiais descritos no README.
+- Execute `composer deploy:audit` ao criar ou mover arquivo relevante ao deploy. Classifique scripts de `bin/` individualmente; o `composer check` e o builder HostGator também executam a auditoria.
 - O mirror é local; nunca faça upload, exclusão remota ou migrations em produção sem autorização.
 
 ## Publicação e parada

@@ -143,7 +143,7 @@ Estude `composer setup`, `composer serve`, `Port`, `PortRegistry`, `port:status`
 
 ### Deploy
 
-Estude `deploy/hostgator/`, `HostgatorMirrorBuilder`, Apache e `.htaccess` para separar código, configuração, estado e artefato de produção.
+Estude `deploy/hostgator/`, `DeployCoverageGuard`, `HostgatorMirrorBuilder`, Apache e `.htaccess` para separar classificação, código, configuração, estado e artefato de produção.
 
 ## 4. Ordem detalhada de estudo
 
@@ -334,6 +334,7 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 | `PortTest` | Port | socket real e busca sequencial | comando serve completo |
 | `PortRegistryTest` | PortRegistry | reserva, conflito, corrupção, limpeza, normalização e release | concorrência entre máquinas |
 | `ProjectSetupTest` | ProjectSetup | env, porta, preservação e idempotência | execução Composer completa |
+| `DeployCoverageGuardTest` | Guard de deploy | inventário, categorias, conflitos, paths, required production e omissões | necessidade semântica inferida ou servidor remoto |
 | `HostgatorDeployManifestTest` | Manifesto | allowlist e proteções | servidor remoto |
 | `HostgatorMirrorBuilderTest` | Builder | mirror e ausência de proibidos/dev packages | cópia/execução na HostGator |
 
@@ -359,6 +360,7 @@ push ou pull request
   -> composer install
   -> composer deploy:hostgator
      -> composer check
+        -> composer deploy:audit
      -> build-hostgator-mirror.php
 ```
 
@@ -377,20 +379,23 @@ push ou pull request
 
 ### Fase 11 — Deploy HostGator
 
-**Leia em ordem:** `deploy/hostgator/`, `deploy/hostgator/config/deploy.php`, `bin/build-hostgator-mirror.php`, `bin/lib/HostgatorMirrorBuilder.php`, README, exemplos do servidor e testes do deploy.
+**Leia em ordem:** `deploy/hostgator/`, `deploy/hostgator/config/deploy.php`, `bin/deploy-audit.php`, `bin/lib/DeployCoverageGuard.php`, `bin/build-hostgator-mirror.php`, `bin/lib/HostgatorPackagePaths.php`, `bin/lib/HostgatorMirrorBuilder.php`, `bin/verify-hostgator-mirror.php`, `bin/lib/HostgatorMirrorVerifier.php`, README, exemplos do servidor e testes do deploy.
 
-**Trace:** código-fonte -> `composer deploy:hostgator` -> `composer check` -> mirror -> inspeção -> cópia manual -> servidor. O comando termina no mirror; não envia nem apaga arquivos remotos.
+**Trace:** filesystem real -> `composer deploy:audit` -> classificação inequívoca e `productionPaths` -> `composer deploy:hostgator` -> invalidação de `ready` e do pacote anterior -> `composer check` -> carregamento confinado/fingerprint do manifesto no entrypoint de build -> nova auditoria no builder -> inventário da origem -> cópia exata e vendor `--no-dev` -> estabilidade do manifesto -> inventário do mirror -> comparação de tamanho/SHA-256 -> metadados `ready` -> `composer deploy:verify` -> inspeção -> cópia manual -> servidor. Os comandos terminam no pacote local; não enviam nem apagam arquivos remotos.
 
-**Investigue:** build; allowlist; código versus configuração; secrets; vendor `--no-dev --classmap-authoritative`; arquivos obrigatórios; pacotes dev proibidos; `.htaccess`; env; uploads; logs; migrations; `build-info.json` fora do mirror; configuração manual do servidor.
+**Investigue:** allowlist `include`; categorias e overrides; overlaps antes do pruning; `required_production`; invalidação que remove `ready` antes da inspeção recursiva; confinamento canônico e nomes inequívocos; snapshot semântico e fingerprint do manifesto real; inventários separados de aplicação/vendor; hashes SHA-256; mudança da origem ou manifesto durante/depois do build; verifier somente leitura; vendor `--no-dev --classmap-authoritative`; `.htaccess`; env; uploads; logs; migrations; configuração manual do servidor.
 
 **Exercícios:**
 
-1. Rode o build e inspecione sem publicar.
-2. Justifique cada item da allowlist.
-3. Confirme ausência de `.env`, PHPUnit e estado mutável.
-4. Liste “arquivos do código / ambiente / servidor / dados persistentes” e explique por que têm ciclos diferentes.
-5. Simule remoção de arquivo antigo e o risco de cópia manual.
-6. Compare document root `public/` com a alternativa da hospedagem.
+1. Rode `composer deploy:audit` e explique contagens e código de saída.
+2. Crie mentalmente um novo cron em `bin/`: preveja a falha, a classificação exata e quando usar `required_production`.
+3. Rode o build e inspecione sem publicar.
+4. Rode `composer deploy:verify`, altere mentalmente um arquivo de origem/mirror e preveja `Missing`, `Modified` ou `Unexpected`.
+5. Justifique cada item da allowlist e das outras categorias.
+6. Confirme ausência de `.env`, PHPUnit e estado mutável.
+7. Liste “arquivos do código / ambiente / servidor / dados persistentes” e explique por que têm ciclos diferentes.
+8. Simule remoção de arquivo antigo e o risco de cópia manual.
+9. Compare document root `public/` com a alternativa da hospedagem.
 
 **Entregável:** checklist backup/build/inspeção/cópia/config/migration/smoke/recuperação.
 
@@ -502,12 +507,12 @@ Não invente autenticação/autorização. Use “não aplicável” ou “não 
 ### `composer deploy:hostgator`
 
 - **Entrada:** working tree, lockfile e manifesto.
-- **Orquestração:** `check`, script e `HostgatorMirrorBuilder`.
-- **Estado:** recria só o mirror configurado e grava build-info fora dele.
+- **Orquestração:** o comando invalida o pacote anterior antes de `check`; `check` inclui `deploy:audit`; o builder audita novamente, inventaria a origem, copia `productionPaths`, instala vendor, verifica hashes e publica metadados somente ao final.
+- **Estado:** recria só o mirror confinado e grava build-info versionado fora dele; `deploy:verify` relê e compara tudo sem escrever.
 - **Efeito:** Composer pode baixar pacotes; não acessa HostGator.
-- **Saída:** árvore mínima com vendor de produção e autoload autoritativo.
-- **Falha:** item protegido, obrigatório ausente, pacote dev ou Composer interrompem.
-- **Cobertura:** manifesto/builder e comando no CI; cópia, Apache, migration e smoke remoto são manuais.
+- **Saída:** árvore mínima com vendor de produção, autoload autoritativo e inventário determinístico por tamanho/SHA-256.
+- **Falha:** arquivo unclassified, conflito, regra/caminho inseguro, item protegido, required production ausente, pacote dev, mudança de origem, divergência de hash ou Composer interrompem e removem a condição pronta.
+- **Cobertura:** guard, confinamento, manifesto, builder e verifier; hashes não são assinatura, a ferramenta não infere necessidade semântica, e cópia, Apache, migration e smoke remoto são manuais.
 
 ## Método de revisão de código produzido por IA
 
@@ -695,7 +700,7 @@ Atualize este guia no mesmo PR quando mudar rota, comando, bootstrap, dependênc
 1. Identifique seções afetadas antes de codificar.
 2. Atualize fatos, fluxos e exercícios após implementar.
 3. Ajuste testes proporcionais ao risco.
-4. Rode `composer check`; em deploy, `composer deploy:hostgator`.
+4. Rode `composer check`; ao alterar cobertura, rode `composer deploy:audit`; no fechamento de deploy, `composer deploy:hostgator`.
 5. Faça smoke test web/Apache/operacional quando não automatizado.
 6. Atualize `CHANGELOG.md`.
 7. Confirme caminhos, classes, comandos e contagens.

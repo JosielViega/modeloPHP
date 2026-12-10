@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use TemplateTools\HostgatorMirrorBuilder;
 
+require __DIR__ . '/lib/DeployCoverageGuard.php';
 require __DIR__ . '/lib/HostgatorMirrorBuilder.php';
 
 $root = dirname(__DIR__);
-$manifest = require $root . '/deploy/hostgator/config/deploy.php';
 $composerBinary = getenv('COMPOSER_BINARY');
 
 if (!is_string($composerBinary) || $composerBinary === '') {
@@ -17,7 +17,7 @@ if (!is_string($composerBinary) || $composerBinary === '') {
 fwrite(STDOUT, 'Building HostGator deployment mirror...' . PHP_EOL . PHP_EOL);
 
 try {
-    $result = (new HostgatorMirrorBuilder($root, $manifest, $composerBinary))->build();
+    $result = HostgatorMirrorBuilder::fromManifestFile($root, $composerBinary)->build();
     fwrite(STDOUT, PHP_EOL . "Mirror ready: deploy/hostgator/mirror/ ({$result['files']} files)" . PHP_EOL);
     fwrite(STDOUT, 'No upload or remote deletion was performed.' . PHP_EOL);
 } catch (Throwable $exception) {
