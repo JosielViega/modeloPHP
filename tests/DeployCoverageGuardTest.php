@@ -258,6 +258,26 @@ final class DeployCoverageGuardTest extends TestCase
         self::assertStringContainsString('linked.php', implode('\n', $result['violations']));
     }
 
+    public function testRejectsSpecialFilesystemEntryWithoutReadingIt(): void
+    {
+        if (!function_exists('posix_mkfifo')) {
+            self::markTestSkipped('FIFO fixtures are not supported on this platform.');
+        }
+        $fifo = $this->root . '/unexpected.pipe';
+        if (!posix_mkfifo($fifo, 0600)) {
+            self::markTestSkipped('The temporary filesystem could not create a FIFO fixture.');
+        }
+
+        try {
+            $result = $this->audit();
+            self::assertFalse(DeployCoverageGuard::passed($result));
+            self::assertStringContainsString('Special filesystem entry', implode('\n', $result['violations']));
+            self::assertStringContainsString('unexpected.pipe', implode('\n', $result['violations']));
+        } finally {
+            @unlink($fifo);
+        }
+    }
+
     public function testRejectsMissingRequiredProductionPath(): void
     {
         $this->manifest['required_production'][] = 'app/missing.php';

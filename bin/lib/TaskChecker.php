@@ -40,6 +40,7 @@ final class TaskChecker
             'changedFiles' => 0,
             'changesCollected' => false,
             'requiredProductionRequested' => $this->contract->requiredProductionFiles !== [],
+            'requiredProductionChecked' => false,
             'outOfScope' => [],
             'missingRequiredChanges' => [],
             'missingRequiredFiles' => [],
@@ -90,26 +91,44 @@ final class TaskChecker
             }
 
             if ($this->contract->checks['documentation']) {
-                $documentation = $this->documentationRunner !== null
-                    ? ($this->documentationRunner)()
-                    : (new DocumentationGuard($this->root))->check();
-                $result['documentation'] = ($documentation['passed'] ?? false) ? 'PASS' : 'FAILED';
+                try {
+                    $documentation = $this->documentationRunner !== null
+                        ? ($this->documentationRunner)()
+                        : (new DocumentationGuard($this->root))->check();
+                    $result['documentation'] = ($documentation['passed'] ?? false) ? 'PASS' : 'FAILED';
+                } catch (Throwable $exception) {
+                    $result['documentation'] = 'FAILED';
+                    $result['errors'][] = 'Documentation check failed: ' . $this->compact($exception->getMessage());
+                }
             }
 
-            $audit = null;
             if ($this->contract->checks['deploy_audit']) {
-                $audit = $this->auditRunner !== null ? ($this->auditRunner)() : $this->deployAudit();
-                $result['deployAudit'] = DeployCoverageGuard::passed($audit) ? 'PASS' : 'FAILED';
-                foreach ($this->contract->requiredProductionFiles as $path) {
-                    if (!in_array($path, $audit['productionPaths'] ?? [], true)) {
-                        $result['missingProductionFiles'][] = $path;
+                try {
+                    $audit = $this->auditRunner !== null ? ($this->auditRunner)() : $this->deployAudit();
+                    $auditPassed = DeployCoverageGuard::passed($audit);
+                    $result['deployAudit'] = $auditPassed ? 'PASS' : 'FAILED';
+                    if ($auditPassed) {
+                        $result['requiredProductionChecked'] = true;
+                        foreach ($this->contract->requiredProductionFiles as $path) {
+                            if (!in_array($path, $audit['productionPaths'] ?? [], true)) {
+                                $result['missingProductionFiles'][] = $path;
+                            }
+                        }
                     }
+                } catch (Throwable $exception) {
+                    $result['deployAudit'] = 'FAILED';
+                    $result['errors'][] = 'Deploy audit failed: ' . $this->compact($exception->getMessage());
                 }
             }
 
             if ($this->contract->checks['deploy_verify']) {
-                $verification = $this->verifyRunner !== null ? ($this->verifyRunner)() : HostgatorMirrorVerifier::fromManifestFile($this->root)->verify();
-                $result['deployVerify'] = HostgatorMirrorVerifier::passed($verification) ? 'PASS' : 'FAILED';
+                try {
+                    $verification = $this->verifyRunner !== null ? ($this->verifyRunner)() : HostgatorMirrorVerifier::fromManifestFile($this->root)->verify();
+                    $result['deployVerify'] = HostgatorMirrorVerifier::passed($verification) ? 'PASS' : 'FAILED';
+                } catch (Throwable $exception) {
+                    $result['deployVerify'] = 'FAILED';
+                    $result['errors'][] = 'Deploy verification failed: ' . $this->compact($exception->getMessage());
+                }
             }
         } catch (Throwable $exception) {
             $result['errors'][] = $this->compact($exception->getMessage());
@@ -134,7 +153,9 @@ final class TaskChecker
             'Required files: ' . $afterChanges($result['changesCollected'], $result['missingRequiredFiles'] === []),
             'Required production files: ' . (!$result['requiredProductionRequested']
                 ? 'NOT REQUESTED'
-                : $afterChanges($result['changesCollected'], $result['missingProductionFiles'] === [])),
+                : ($result['deployAudit'] === 'FAILED'
+                    ? ($result['requiredProductionChecked'] ? 'FAILED' : 'NOT RUN')
+                    : $afterChanges($result['requiredProductionChecked'], $result['missingProductionFiles'] === []))),
             'Documentation: ' . $result['documentation'],
             'Deploy audit: ' . $result['deployAudit'],
             'Deploy verify: ' . $result['deployVerify'],

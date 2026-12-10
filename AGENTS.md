@@ -33,6 +33,7 @@ Este repositório usa Host-Driven Development. O usuário é dono do produto e a
 - Preserve o bloco estruturado de PROJECT_STATE e execute `composer docs:check` quando alterar documentação ou estado. O comando valida estrutura, não coerência semântica.
 - Use `composer project:status` como resumo somente leitura quando útil; `--audit` é explícito para evitar auditorias redundantes. O resumo não substitui revisão do Host.
 - Quando o Context Pack indicar um contrato JSON, execute `composer task:check -- --task=<caminho>` sem procurar ou escolher outro contrato. O resultado cobre apenas critérios objetivos; testes focados, gates finais e revisão do Host permanecem obrigatórios.
+- O contrato representa o escopo fornecido e revisado pelo Host. O Executor não amplia suas regras sem autorização; `task:check` não comprova correspondência com a autorização original e não funciona como sandbox de segurança.
 - Atualize CODEBASE_MAP apenas quando mudarem pontos de entrada, módulos ou localização de testes. Atualize o plano de estudo quando mudar a estrutura conceitual; não o transforme em changelog.
 - Toda alteração que crie ou mova arquivo de runtime, asset, migration, script de cron/CLI de produção ou artefato gerado deve verificar a classificação do deploy e a presença real no mirror.
 - Preserve allowlist e proteções. Não inclua bin/ inteiro para resolver um script operacional; não copie .env, .htaccess do servidor, uploads, logs, cache, testes ou secrets.

@@ -1,0 +1,47 @@
+{
+    "schema_version": 1,
+    "task_id": "HD-05",
+    "branch": "feat/hd-04-validation-tools",
+    "base_commit": "1e0dda9223d48fe7e0224f11a68c3ed2ce7cc483",
+    "allowed_paths": [
+        ".github/workflows/ci.yml",
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "README.md",
+        "bin/lib/DeployCoverageGuard.php",
+        "bin/lib/HostgatorPackagePaths.php",
+        "bin/lib/TaskChecker.php",
+        "bin/lib/TaskContract.php",
+        "composer.json",
+        "deploy/hostgator/README.md",
+        "deploy/hostgator/config/deploy.php",
+        "docs/LOCAL_DEVELOPMENT.md",
+        "docs/PLANO_DE_ESTUDO_E_REVISAO.md",
+        "docs/project/CODEBASE_MAP.md",
+        "docs/project/KNOWN_ISSUES.md",
+        "docs/project/PROJECT_STATE.md",
+        "docs/project/ROADMAP.md",
+        "docs/workflow/CONTEXT_POLICY.md",
+        "docs/workflow/TASK_TEMPLATE.md",
+        "docs/workflow/TESTING_POLICY.md",
+        "docs/workflow/tasks/HD-05.json",
+        "tests/DeployCoverageGuardTest.php",
+        "tests/HostgatorMirrorBuilderTest.php",
+        "tests/TaskCheckerTest.php",
+        "tests/TaskContractTest.php"
+    ],
+    "required_changes": [
+        ".github/workflows/ci.yml",
+        "docs/project/PROJECT_STATE.md"
+    ],
+    "required_files": [
+        ".github/workflows/ci.yml",
+        "bin/lib/TaskChecker.php",
+        "bin/lib/TaskContract.php"
+    ],
+    "checks": {
+        "documentation": true,
+        "deploy_audit": true,
+        "deploy_verify": true
+    }
+}

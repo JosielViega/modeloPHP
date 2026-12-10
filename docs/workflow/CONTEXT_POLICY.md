@@ -11,6 +11,7 @@ O Host prepara o contexto; o Executor resolve detalhes técnicos necessários se
 - Host usa diff incremental como regra e revisão global quando justificada.
 - `composer project:status` pode fornecer um resumo local compacto; use `--audit` apenas quando a cobertura de deploy for necessária. A saída auxilia o contexto, mas não substitui diff, testes, CI ou revisão do Host.
 - Um contrato JSON pode complementar o Context Pack com branch, SHA-base, escopo e critérios objetivos. O Host deve indicar seu caminho explicitamente; não usar descoberta automática nem transformar o contrato em linguagem de comandos.
+- O contrato versionado representa o escopo fornecido e revisado pelo Host. O Executor não amplia regras sem autorização. A validação confirma o conteúdo do contrato recebido, não sua correspondência com a autorização original, e não constitui sandbox de segurança.
 
 ## Configuração manual do Codex (fora do prompt)
 Antes de cada tarefa, indicar executor, modelo disponível, esforço, velocidade, sessão nova/existente, risco, exploração, testes e justificativa. Não fixar nomes de modelos que podem mudar; usar o menu real do usuário e o menor modelo/esforço adequado. Velocidade padrão salvo necessidade autorizada.

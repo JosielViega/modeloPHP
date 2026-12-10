@@ -46,12 +46,21 @@ final class TaskContract
             throw new RuntimeException('Task contract file could not be read.');
         }
         try {
+            $json = json_decode($contents, false, 64, JSON_THROW_ON_ERROR);
             $data = json_decode($contents, true, 64, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             throw new RuntimeException('Task contract is invalid JSON.', 0, $exception);
         }
-        if (!is_array($data) || array_is_list($data)) {
+        if (!$json instanceof \stdClass || !is_array($data)) {
             throw new RuntimeException('Task contract must be a JSON object.');
+        }
+        if (property_exists($json, 'checks') && !$json->checks instanceof \stdClass) {
+            throw new RuntimeException('checks must be a JSON object.');
+        }
+        foreach (['allowed_paths', 'required_changes', 'required_files', 'required_production_files'] as $field) {
+            if (property_exists($json, $field) && !is_array($json->{$field})) {
+                throw new RuntimeException($field . ' must be a JSON array.');
+            }
         }
 
         return self::fromArray($data);
@@ -85,11 +94,11 @@ final class TaskContract
         if ($allowed === []) {
             throw new RuntimeException('allowed_paths must not be empty.');
         }
-        $requiredChanges = self::pathList($data['required_changes'] ?? [], false, 'required_changes');
-        $requiredFiles = self::pathList($data['required_files'] ?? [], false, 'required_files');
-        $requiredProduction = self::pathList($data['required_production_files'] ?? [], false, 'required_production_files');
+        $requiredChanges = self::optionalPathList($data, 'required_changes');
+        $requiredFiles = self::optionalPathList($data, 'required_files');
+        $requiredProduction = self::optionalPathList($data, 'required_production_files');
 
-        $checksData = $data['checks'] ?? [];
+        $checksData = array_key_exists('checks', $data) ? $data['checks'] : [];
         if (!is_array($checksData) || ($checksData !== [] && array_is_list($checksData))) {
             throw new RuntimeException('checks must be a JSON object.');
         }
@@ -120,6 +129,12 @@ final class TaskContract
     public function allows(string $path): bool
     {
         return self::matchesAny(self::path($path, false, 'changed path'), $this->allowedPaths);
+    }
+
+    /** @return list<string> */
+    private static function optionalPathList(array $data, string $field): array
+    {
+        return self::pathList(array_key_exists($field, $data) ? $data[$field] : [], false, $field);
     }
 
     /** @return list<string> */

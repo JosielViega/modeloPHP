@@ -16,6 +16,7 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - HD-04A.1: inspeção textual segura de arquivos novos, diagnósticos de whitespace compactos, confinamento de caminhos e captura de subprocessos sem bloqueio entre STDOUT/STDERR.
 - HD-04B: `docs:check`, estado Markdown estruturado, `project:status` somente leitura com auditoria opcional e correção residual da sanitização de `git diff --check`.
 - HD-04C: contrato JSON versionado, `task:check` somente leitura para branch/base/escopo/critérios/checks opcionais e endurecimentos residuais de estado, raiz Git e `composer.json`.
+- HD-05: matriz CI PHP 8.2 em Windows/Linux, verifier independente, execução econômica, estados fail-closed do contrato e proteção de entradas especiais/junctions no deploy.
 
 - Guia permanente `docs/PLANO_DE_ESTUDO_E_REVISAO.md` para estudo ativo, revisão por fluxo e evolução segura do modelo.
 - Atalho no README para iniciar o estudo estruturado do projeto.

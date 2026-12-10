@@ -93,7 +93,9 @@ Esses comandos são direcionados: arquivos ignorados pelo Git não entram em `ch
 
 `composer docs:check` verifica a presença, conteúdo mínimo, confinamento e campos estruturados dos documentos essenciais; ele integra `composer check`, mas não avalia coerência semântica. `composer project:status` apresenta identidade, Git, ambiente e estado documentado sem modificar o projeto; a auditoria de deploy só é executada com `--audit`. O resumo não concede aprovação técnica.
 
-`composer task:check -- --task=<contrato.json>` valida um contrato JSON explícito: branch, commit-base ancestral, mudanças Git, escopo, arquivos/alterações obrigatórios e checks opcionais. Ele não procura tarefas automaticamente, não executa comandos do contrato, não escolhe testes e não substitui a revisão semântica do Host.
+`composer task:check -- --task=<contrato.json>` valida um contrato JSON explícito: branch, commit-base ancestral, mudanças Git, escopo, arquivos/alterações obrigatórios e checks opcionais. O contrato versionado representa o escopo fornecido e revisado pelo Host; o Executor não deve ampliá-lo sem autorização. O comando não prova que o arquivo corresponde à autorização original, não é um sandbox, não procura tarefas automaticamente, não executa comandos, não escolhe testes e não substitui a revisão semântica do Host.
+
+A CI valida push e pull request em `ubuntu-latest` e `windows-latest`, ambos com PHP 8.2 e Composer 2. Cada ambiente exercita `check:changed` e `project:status`, executa uma única vez o gate completo por `deploy:hostgator` e confirma o mirror de modo independente com `deploy:verify`. Downloads do Composer podem ser reutilizados por sistema e lockfile; mirror, `.env`, credenciais e metadados `ready` nunca entram no cache.
 
 ```bash
 composer migrate

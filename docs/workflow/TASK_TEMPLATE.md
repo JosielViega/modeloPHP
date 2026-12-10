@@ -33,4 +33,4 @@ O Context Pack humano pode indicar um JSON versionado e explícito para `compose
 - regra terminada em `/` autoriza descendentes por segmento; regra de arquivo autoriza somente o caminho exato;
 - requisitos obrigatórios devem estar dentro de `allowed_paths`; `required_production_files` exige `deploy_audit=true`.
 
-O contrato não aceita comandos, scripts ou URLs executáveis. Sua criação/alteração também precisa estar autorizada pelo próprio escopo. Consulte [HD-04C.json](tasks/HD-04C.json) como exemplo real reutilizável, substituindo identidade, branch, base e caminhos no projeto derivado.
+O contrato não aceita comandos, scripts ou URLs executáveis. Sua criação/alteração também precisa estar autorizada pelo próprio escopo e revisada pelo Host. O Executor não amplia regras sem autorização. `task:check` não prova que o contrato recebido corresponde à autorização original e não é um sandbox de segurança. Consulte [HD-04C.json](tasks/HD-04C.json) como exemplo real reutilizável, substituindo identidade, branch, base e caminhos no projeto derivado.

@@ -160,7 +160,50 @@ final class TaskCheckerTest extends TestCase
         self::assertSame('FAILED', $fail['documentation']);
         self::assertSame('FAILED', $fail['deployAudit']);
         self::assertSame('FAILED', $fail['deployVerify']);
-        self::assertSame(['production.php'], $fail['missingProductionFiles']);
+        self::assertSame([], $fail['missingProductionFiles']);
+        self::assertStringContainsString('Required production files: NOT RUN', TaskChecker::format($fail));
+    }
+
+    public function testFailedAuditDoesNotApproveRequiredProductionInventory(): void
+    {
+        $contract = $this->contract([
+            'required_production_files' => ['production.php'],
+            'checks' => ['deploy_audit' => true],
+        ]);
+        $result = $this->checker(
+            $contract,
+            audit: static fn (): array => self::auditResult(false, ['production.php']),
+        )->check();
+
+        self::assertSame('FAILED', $result['deployAudit']);
+        self::assertFalse($result['requiredProductionChecked']);
+        self::assertStringContainsString('Required production files: NOT RUN', TaskChecker::format($result));
+        self::assertFalse($result['passed']);
+    }
+
+    public function testInterruptedChecksAreFailedAndDependentCriteriaAreNotRun(): void
+    {
+        $contract = $this->contract([
+            'required_production_files' => ['production.php'],
+            'checks' => ['deploy_audit' => true, 'deploy_verify' => true],
+        ]);
+        $result = $this->checker(
+            $contract,
+            audit: static function (): array {
+                throw new \RuntimeException('audit interrupted');
+            },
+            verify: static function (): array {
+                throw new \RuntimeException('verifier interrupted');
+            },
+        )->check();
+
+        self::assertSame('FAILED', $result['deployAudit']);
+        self::assertSame('FAILED', $result['deployVerify']);
+        self::assertFalse($result['requiredProductionChecked']);
+        self::assertStringContainsString('Required production files: NOT RUN', TaskChecker::format($result));
+        self::assertStringContainsString('audit interrupted', implode(' ', $result['errors']));
+        self::assertStringContainsString('verifier interrupted', implode(' ', $result['errors']));
+        self::assertFalse($result['passed']);
     }
 
     public function testCheckIsReadOnlyAndCliUsesDistinctExitCodeForMissingArgument(): void

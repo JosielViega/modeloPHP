@@ -9,8 +9,10 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use TemplateTools\HostgatorMirrorBuilder;
 use TemplateTools\HostgatorPackagePaths;
+use TemplateTools\Subprocess;
 
 require_once dirname(__DIR__) . '/bin/lib/HostgatorMirrorBuilder.php';
+require_once dirname(__DIR__) . '/bin/lib/Subprocess.php';
 
 final class HostgatorMirrorBuilderTest extends TestCase
 {
@@ -159,6 +161,42 @@ final class HostgatorMirrorBuilderTest extends TestCase
         self::assertFileDoesNotExist($this->root . '/deploy/hostgator/build-info.json');
     }
 
+    public function testUnsafeMirrorRootInvalidatesReadinessWithoutTouchingRedirectedTarget(): void
+    {
+        $this->builder()->invalidate();
+        $external = sys_get_temp_dir() . '/modelo-php-junction-' . bin2hex(random_bytes(6));
+        mkdir($external);
+        file_put_contents($external . '/sentinel.txt', 'keep');
+        $this->writeSource('deploy/hostgator/build-info.json', '{"old":true}');
+        if (!$this->createDirectoryLink($this->mirror, $external)) {
+            @unlink($external . '/sentinel.txt');
+            @rmdir($external);
+            self::markTestSkipped('Directory links or junctions are not available in this environment.');
+        }
+
+        try {
+            try {
+                (new HostgatorPackagePaths($this->root))->invalidate();
+                self::fail('An unsafe mirror root must be rejected.');
+            } catch (RuntimeException $exception) {
+                self::assertStringContainsString('mirror', strtolower($exception->getMessage()));
+            }
+            self::assertFileDoesNotExist($this->root . '/deploy/hostgator/build-info.json');
+            self::assertFileExists($external . '/sentinel.txt');
+            self::assertSame('keep', file_get_contents($external . '/sentinel.txt'));
+        } finally {
+            if (DIRECTORY_SEPARATOR === '\\' && is_dir($this->mirror)) {
+                @rmdir($this->mirror);
+            } elseif (is_link($this->mirror)) {
+                @unlink($this->mirror);
+            } elseif (is_dir($this->mirror)) {
+                @rmdir($this->mirror);
+            }
+            @unlink($external . '/sentinel.txt');
+            @rmdir($external);
+        }
+    }
+
     public function testInvalidManifestDoesNotLeavePreviousPackageReady(): void
     {
         $this->prepareBuildSource();
@@ -203,6 +241,21 @@ final class HostgatorMirrorBuilderTest extends TestCase
     private function builder(string $composerBinary = 'composer'): HostgatorMirrorBuilder
     {
         return new HostgatorMirrorBuilder($this->root, $this->manifest, $composerBinary);
+    }
+
+    private function createDirectoryLink(string $link, string $target): bool
+    {
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            return @symlink($target, $link);
+        }
+
+        $result = Subprocess::run([
+            'powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+            '& { param($link, $target) New-Item -ItemType Junction -Path $link -Target $target -ErrorAction Stop | Out-Null }',
+            $link, $target,
+        ], $this->root);
+
+        return $result['exitCode'] === 0 && is_dir($link);
     }
 
     private function write(string $relativePath, string $contents): void

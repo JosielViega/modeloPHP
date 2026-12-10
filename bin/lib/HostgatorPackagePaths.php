@@ -117,14 +117,15 @@ final class HostgatorPackagePaths
 
     public function invalidate(): void
     {
-        // Prove the metadata and output locations before changing either one.
+        // Prove metadata independently so readiness can be removed even when
+        // the mirror root itself has become unsafe.
         $buildInfo = $this->buildInfo();
-        $mirror = $this->mirror();
 
-        // Readiness is removed before inspecting or cleaning recursive content.
         if (is_file($buildInfo) && !unlink($buildInfo)) {
             throw new RuntimeException('Unable to invalidate build-info.json.');
         }
+
+        $mirror = $this->mirror();
         if (is_dir($mirror)) {
             $this->assertPackageSafe();
             $this->removeDirectory($mirror);

@@ -32,6 +32,10 @@ composer task:check -- --task=docs/workflow/tasks/HD-04C.json
 
 O comando une mudanças commitadas desde a base, staged, unstaged, novos arquivos não ignorados, exclusões e ambos os lados de renomes. Ele é somente leitura, não executa PHPUnit nem comandos arbitrários e marca validações opcionais não solicitadas como `NOT RUN`. Arquivos ignorados pelo Git não são comprovados pelo escopo.
 
+O contrato é uma representação versionada do escopo fornecido e revisado pelo Host. Não amplie suas regras sem autorização. `task:check` valida o arquivo recebido, mas não prova que ele corresponde à autorização original e não constitui um sandbox de segurança. Checks interrompidos aparecem como `FAILED`; critérios dependentes sem evidência aprovada aparecem como `NOT RUN`.
+
+A CI usa PHP 8.2/Composer 2 em Windows e Linux. Ela executa `deploy:hostgator` uma vez por ambiente, depois `deploy:verify` de forma independente, e apenas exercita os entrypoints econômicos `check:changed` e `project:status` sem repetir a suíte ou a auditoria completa.
+
 ## Configuração automática
 
 Depois de `composer install`, execute:

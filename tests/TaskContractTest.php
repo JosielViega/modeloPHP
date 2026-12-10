@@ -82,6 +82,48 @@ final class TaskContractTest extends TestCase
         }
     }
 
+    public function testRejectsExplicitNullOptionalCollections(): void
+    {
+        foreach (['required_changes', 'required_files', 'required_production_files', 'checks'] as $field) {
+            $data = $this->valid();
+            $data[$field] = null;
+            try {
+                TaskContract::fromArray($data);
+                self::fail('Explicit null was accepted for ' . $field);
+            } catch (RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
+    public function testJsonDistinguishesChecksObjectFromList(): void
+    {
+        $valid = $this->valid();
+        $valid['checks'] = new \stdClass();
+        $this->write('tasks/object.json', json_encode($valid, JSON_THROW_ON_ERROR));
+        self::assertSame(
+            ['documentation' => false, 'deploy_audit' => false, 'deploy_verify' => false],
+            TaskContract::load($this->root, 'tasks/object.json')->checks,
+        );
+
+        $valid['checks'] = [];
+        $this->write('tasks/list.json', json_encode($valid, JSON_THROW_ON_ERROR));
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('JSON object');
+        TaskContract::load($this->root, 'tasks/list.json');
+    }
+
+    public function testJsonDistinguishesOptionalListFromObject(): void
+    {
+        $valid = $this->valid();
+        $valid['required_changes'] = new \stdClass();
+        $this->write('tasks/object-list.json', json_encode($valid, JSON_THROW_ON_ERROR));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('required_changes must be a JSON array');
+        TaskContract::load($this->root, 'tasks/object-list.json');
+    }
+
     public function testRejectsUnsafeAndAmbiguousPaths(): void
     {
         foreach (['../outside.php', '/absolute.php', 'C:/absolute.php', 'src\\file.php', 'src//file.php', 'src/*.php'] as $path) {

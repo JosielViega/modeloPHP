@@ -363,15 +363,18 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 
 ```text
 push ou pull request
-  -> Ubuntu + PHP 8.2 + Composer 2
+  -> matriz Ubuntu/Windows + PHP 8.2 + Composer 2
   -> composer install
+  -> composer check:changed
   -> composer deploy:hostgator
      -> composer check
         -> composer deploy:audit
      -> build-hostgator-mirror.php
+  -> composer deploy:verify
+  -> composer project:status
 ```
 
-**Investigue:** eventos push/pull request; checkout; runner Ubuntu; setup de PHP 8.2; Composer 2; install reproduzível; diferença entre CI e máquina local; e o fato de `deploy:hostgator` chamar `check` antes de validar o mirror.
+**Investigue:** eventos push/pull request; cancelamento isolado por branch/PR; runners Ubuntu e Windows; setup de PHP 8.2; Composer 2; cache de downloads por SO/lockfile; install reproduzível; diferença entre CI e máquina local; `deploy:hostgator` como gate completo único; e a verificação independente posterior do mirror.
 
 **Exercícios:**
 
@@ -588,7 +591,7 @@ Estes itens não são bugs confirmados; são limites e decisões reais a investi
 
 ### Operação local
 
-- Validar macOS se entrar no suporte; CI atual cobre Linux e uso local conhecido cobre Windows.
+- Validar macOS se entrar no suporte; CI atual cobre Windows e Linux.
 - Avaliar recuperação de escrita interrompida sem aceitar JSON corrompido.
 - Não confundir liberar reserva com encerrar servidor.
 - Não tratar porta offline como livre se reservada por outro clone.
