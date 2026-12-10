@@ -15,28 +15,58 @@ final class HostgatorMirrorBuilder
     private readonly HostgatorPackagePaths $paths;
     private readonly string $root;
     private readonly string $mirror;
+    private readonly ?string $manifestFile;
+    private readonly ?string $manifestFileFingerprint;
 
     public function __construct(
         string $root,
         private readonly array $manifest,
         private readonly string $composerBinary,
+        ?string $manifestFile = null,
+        ?string $manifestFileFingerprint = null,
     ) {
         $this->paths = new HostgatorPackagePaths($root);
         $this->root = $this->paths->root();
         $this->mirror = $this->paths->mirror();
+        $defaultManifest = $this->root . '/deploy/hostgator/config/deploy.php';
+        $this->manifestFile = $manifestFile ?? (is_file($defaultManifest) || is_link($defaultManifest) ? $this->paths->manifestFile() : null);
+        $this->manifestFileFingerprint = $manifestFileFingerprint
+            ?? ($this->manifestFile !== null ? self::fingerprintFile($this->manifestFile) : null);
+    }
+
+    public static function fromManifestFile(string $root, string $composerBinary): self
+    {
+        $paths = new HostgatorPackagePaths($root);
+        $paths->invalidate();
+        $manifestFile = $paths->manifestFile();
+        $fingerprint = self::fingerprintFile($manifestFile);
+        try {
+            $manifest = require $manifestFile;
+        } catch (\Throwable $exception) {
+            throw new RuntimeException('Unable to load the deployment manifest.', 0, $exception);
+        }
+        if (!is_array($manifest)) {
+            throw new RuntimeException('Deployment manifest must return an array.');
+        }
+        if (!hash_equals($fingerprint, self::fingerprintFile($manifestFile))) {
+            throw new RuntimeException('Deployment manifest changed while it was being loaded.');
+        }
+
+        return new self($root, $manifest, $composerBinary, $manifestFile, $fingerprint);
     }
 
     /** @return array{files: int, composerVersion: string, commit: ?string} */
     public function build(): array
     {
         $this->invalidate();
+        $verifier = $this->verifier();
+        $verifier->assertManifestFileStable();
         $audit = (new DeployCoverageGuard($this->root, $this->manifest))->audit();
         if (!DeployCoverageGuard::passed($audit)) {
             throw new RuntimeException(rtrim(DeployCoverageGuard::format($audit)));
         }
 
         $this->assertProjectInputs();
-        $verifier = new HostgatorMirrorVerifier($this->root, $this->manifest);
         $sourceBefore = $verifier->sourceInventory($audit['productionPaths']);
         $this->paths->createMirrorDirectory();
 
@@ -83,6 +113,7 @@ final class HostgatorMirrorBuilder
                 'files' => $inventory,
             ];
 
+            $verifier->assertManifestFileStable();
             $verifier->assertCandidate($metadata);
             $this->writeBuildInfo($metadata);
             $published = $verifier->verify();
@@ -129,7 +160,7 @@ final class HostgatorMirrorBuilder
             }
         }
 
-        $verifier = new HostgatorMirrorVerifier($this->root, $this->manifest);
+        $verifier = $this->verifier();
         foreach ($verifier->mirrorInventory() as $file) {
             $this->assertSafeRelativePath($file['path']);
         }
@@ -283,5 +314,28 @@ final class HostgatorMirrorBuilder
         }
 
         return str_starts_with($normalized, $root . '/');
+    }
+
+    private function verifier(): HostgatorMirrorVerifier
+    {
+        return new HostgatorMirrorVerifier(
+            $this->root,
+            $this->manifest,
+            $this->manifestFile,
+            $this->manifestFileFingerprint,
+        );
+    }
+
+    private static function fingerprintFile(string $path): string
+    {
+        if (is_link($path) || !is_file($path)) {
+            throw new RuntimeException('Deployment manifest is missing or unsafe.');
+        }
+        $fingerprint = hash_file('sha256', $path);
+        if ($fingerprint === false) {
+            throw new RuntimeException('Unable to fingerprint the deployment manifest.');
+        }
+
+        return $fingerprint;
     }
 }

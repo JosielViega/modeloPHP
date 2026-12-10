@@ -234,8 +234,10 @@ final class DeployCoverageGuard
 
         if ($normalized === ''
             || str_starts_with($normalized, '/')
-            || preg_match('/^[A-Za-z]:\//', $normalized) === 1
+            || preg_match('/^[A-Za-z]:/', $normalized) === 1
             || str_starts_with($normalized, '//')
+            || str_contains($normalized, ':')
+            || preg_match('/[\x00-\x1F\x7F]/', $normalized) === 1
             || preg_match('/[*?\[\]]/', $normalized) === 1
         ) {
             throw new InvalidArgumentException('Path rule must be relative and literal in ' . $source . ': ' . $rule);
@@ -270,8 +272,12 @@ final class DeployCoverageGuard
     {
         $iterator = new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS);
         foreach ($iterator as $item) {
-            $relative = $prefix === '' ? $item->getFilename() : $prefix . '/' . $item->getFilename();
-            $relative = str_replace('\\', '/', $relative);
+            $name = $item->getFilename();
+            if ($this->ambiguousFilesystemName($name)) {
+                $this->inventoryViolations[] = 'Ambiguous filesystem name is not allowed in audited sources.';
+                continue;
+            }
+            $relative = $prefix === '' ? $name : $prefix . '/' . $name;
 
             if ($item->isLink()) {
                 $this->inventoryViolations[] = 'Symbolic link is not allowed in audited sources: ' . $relative;
@@ -287,9 +293,22 @@ final class DeployCoverageGuard
             }
 
             if ($item->isFile()) {
+                if (in_array($relative, $files, true)) {
+                    $this->inventoryViolations[] = 'Duplicate canonical inventory path: ' . $relative;
+                    continue;
+                }
                 $files[] = $relative;
             }
         }
+    }
+
+    private function ambiguousFilesystemName(string $name): bool
+    {
+        return $name === ''
+            || str_contains($name, '/')
+            || str_contains($name, '\\')
+            || str_contains($name, ':')
+            || preg_match('/[\x00-\x1F\x7F]/', $name) === 1;
     }
 
     private function skipDirectory(string $path): bool

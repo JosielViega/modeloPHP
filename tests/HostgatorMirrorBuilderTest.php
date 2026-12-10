@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use TemplateTools\HostgatorMirrorBuilder;
+use TemplateTools\HostgatorPackagePaths;
 
 require_once dirname(__DIR__) . '/bin/lib/HostgatorMirrorBuilder.php';
 
@@ -184,6 +185,19 @@ final class HostgatorMirrorBuilderTest extends TestCase
         $this->builder($this->root . '/composer.phar')->build();
 
         self::assertFileDoesNotExist($this->mirror . '/.git');
+    }
+
+    public function testPackagePathsRejectAmbiguousRelativePaths(): void
+    {
+        $paths = new HostgatorPackagePaths($this->root);
+        foreach (['/absolute.php', 'C:relative.php', 'public\\index.php', 'public//index.php', '../outside.php'] as $unsafe) {
+            try {
+                $paths->mirrorFile($unsafe);
+                self::fail('Unsafe package path should be rejected: ' . $unsafe);
+            } catch (RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
     }
 
     private function builder(string $composerBinary = 'composer'): HostgatorMirrorBuilder

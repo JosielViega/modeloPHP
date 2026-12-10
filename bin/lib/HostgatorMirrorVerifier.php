@@ -14,12 +14,43 @@ final class HostgatorMirrorVerifier
     public const SCHEMA_VERSION = 1;
 
     private readonly HostgatorPackagePaths $paths;
+    private readonly ?string $manifestFile;
+    private readonly ?string $manifestFileFingerprint;
 
     public function __construct(
         string $root,
         private readonly array $manifest,
+        ?string $manifestFile = null,
+        ?string $manifestFileFingerprint = null,
     ) {
         $this->paths = new HostgatorPackagePaths($root);
+        $defaultManifest = $this->paths->root() . '/deploy/hostgator/config/deploy.php';
+        if ($manifestFile === null && (file_exists($defaultManifest) || is_link($defaultManifest))) {
+            $manifestFile = $this->paths->manifestFile();
+        }
+        $this->manifestFile = $manifestFile;
+        $this->manifestFileFingerprint = $manifestFileFingerprint
+            ?? ($manifestFile !== null ? $this->fingerprintManifestFile($manifestFile) : null);
+    }
+
+    public static function fromManifestFile(string $root): self
+    {
+        $paths = new HostgatorPackagePaths($root);
+        $manifestFile = $paths->manifestFile();
+        $fingerprint = self::fingerprintFile($manifestFile);
+        try {
+            $manifest = require $manifestFile;
+        } catch (\Throwable $exception) {
+            throw new RuntimeException('Unable to load the deployment manifest.', 0, $exception);
+        }
+        if (!is_array($manifest)) {
+            throw new RuntimeException('Deployment manifest must return an array.');
+        }
+        if (!hash_equals($fingerprint, self::fingerprintFile($manifestFile))) {
+            throw new RuntimeException('Deployment manifest changed while it was being loaded.');
+        }
+
+        return new self($root, $manifest, $manifestFile, $fingerprint);
     }
 
     /** @return array{applicationFiles: int, vendorFiles: int, missing: list<string>, modified: list<string>, unexpected: list<string>, violations: list<string>} */
@@ -89,6 +120,30 @@ final class HostgatorMirrorVerifier
         return hash('sha256', $json);
     }
 
+    public function assertManifestFileStable(): void
+    {
+        if ($this->manifestFile === null) {
+            return;
+        }
+        $safePath = $this->paths->manifestFile();
+        if (!$this->sameFilesystemPath($safePath, $this->manifestFile)) {
+            throw new RuntimeException('Deployment manifest path changed during the build.');
+        }
+        $fingerprint = $this->fingerprintManifestFile($safePath);
+        if ($this->manifestFileFingerprint === null || !hash_equals($this->manifestFileFingerprint, $fingerprint)) {
+            throw new RuntimeException('Deployment manifest file changed during the build.');
+        }
+
+        try {
+            $loaded = require $safePath;
+        } catch (\Throwable $exception) {
+            throw new RuntimeException('Deployment manifest became invalid during the build.', 0, $exception);
+        }
+        if (!is_array($loaded) || !hash_equals($this->manifestHash(), $this->semanticManifestHash($loaded))) {
+            throw new RuntimeException('Deployment manifest snapshot does not match the loaded configuration.');
+        }
+    }
+
     public static function passed(array $result): bool
     {
         return $result['missing'] === []
@@ -128,6 +183,7 @@ final class HostgatorMirrorVerifier
 
     private function compare(array $metadata): array
     {
+        $this->assertManifestFileStable();
         $this->assertMetadata($metadata);
         $this->paths->assertPackageSafe();
 
@@ -209,7 +265,7 @@ final class HostgatorMirrorVerifier
         $unexpected = $this->uniqueSorted($unexpected);
         $violations = $this->uniqueSorted($violations);
 
-        return [
+        $result = [
             'applicationFiles' => count(array_filter($recorded, static fn (array $file): bool => $file['origin'] === 'application')),
             'vendorFiles' => count(array_filter($recorded, static fn (array $file): bool => $file['origin'] === 'vendor')),
             'missing' => $missing,
@@ -217,6 +273,9 @@ final class HostgatorMirrorVerifier
             'unexpected' => $unexpected,
             'violations' => $violations,
         ];
+        $this->assertManifestFileStable();
+
+        return $result;
     }
 
     private function assertMetadata(array $metadata): void
@@ -262,6 +321,7 @@ final class HostgatorMirrorVerifier
             if ($name === '.' || $name === '..') {
                 continue;
             }
+            $this->assertCanonicalFilesystemName($name);
             $path = $directory . '/' . $name;
             $relative = ltrim($prefix . '/' . $name, '/');
             if (is_link($path)) {
@@ -280,6 +340,7 @@ final class HostgatorMirrorVerifier
 
     private function fileRecord(string $path, string $relative, string $origin): array
     {
+        $relative = $this->normalizeRelative($relative);
         $size = filesize($path);
         $hash = hash_file('sha256', $path);
         if ($size === false || $hash === false) {
@@ -311,8 +372,14 @@ final class HostgatorMirrorVerifier
 
     private function normalizeRelative(string $path): string
     {
-        $path = trim(str_replace('\\', '/', $path), '/');
-        if ($path === '' || str_contains($path, "\0") || preg_match('/^[A-Za-z]:\//', $path) === 1) {
+        if ($path === ''
+            || str_contains($path, "\0")
+            || str_contains($path, '\\')
+            || str_starts_with($path, '/')
+            || str_ends_with($path, '/')
+            || str_contains($path, ':')
+            || preg_match('/[\x00-\x1F\x7F]/', $path) === 1
+        ) {
             throw new RuntimeException('Unsafe inventory path.');
         }
         foreach (explode('/', $path) as $segment) {
@@ -322,6 +389,56 @@ final class HostgatorMirrorVerifier
         }
 
         return $path;
+    }
+
+    private function assertCanonicalFilesystemName(string $name): void
+    {
+        if ($name === ''
+            || str_contains($name, '/')
+            || str_contains($name, '\\')
+            || str_contains($name, ':')
+            || preg_match('/[\x00-\x1F\x7F]/', $name) === 1
+        ) {
+            throw new RuntimeException('Ambiguous filesystem name in deployment inventory.');
+        }
+    }
+
+    private function fingerprintManifestFile(string $path): string
+    {
+        return self::fingerprintFile($path);
+    }
+
+    private static function fingerprintFile(string $path): string
+    {
+        if (is_link($path) || !is_file($path)) {
+            throw new RuntimeException('Deployment manifest disappeared or became unsafe.');
+        }
+        $fingerprint = hash_file('sha256', $path);
+        if ($fingerprint === false) {
+            throw new RuntimeException('Unable to fingerprint the deployment manifest.');
+        }
+
+        return $fingerprint;
+    }
+
+    private function semanticManifestHash(array $manifest): string
+    {
+        $normalized = $this->canonicalize($manifest);
+        $json = json_encode($normalized, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        return hash('sha256', $json);
+    }
+
+    private function sameFilesystemPath(string $left, string $right): bool
+    {
+        $left = str_replace('\\', '/', $left);
+        $right = str_replace('\\', '/', $right);
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $left = strtolower($left);
+            $right = strtolower($right);
+        }
+
+        return $left === $right;
     }
 
     private function securityIssue(string $path): ?string

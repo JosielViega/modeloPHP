@@ -47,6 +47,23 @@ final class HostgatorPackagePaths
         return $path;
     }
 
+    public function manifestFile(): string
+    {
+        $this->assertBaseSafe();
+        $config = $this->hostgator . '/config';
+        $this->assertExistingDirectorySafe($config);
+        $path = $config . '/deploy.php';
+        if (is_link($path) || !is_file($path)) {
+            throw new RuntimeException('Deployment manifest path is missing or unsafe.');
+        }
+        $canonical = realpath($path);
+        if ($canonical === false || !$this->samePath($canonical, $path) || !$this->isWithin($canonical, $this->root)) {
+            throw new RuntimeException('Deployment manifest confinement could not be proven.');
+        }
+
+        return $path;
+    }
+
     public function assertPackageSafe(): void
     {
         $mirror = $this->mirror();
@@ -100,16 +117,16 @@ final class HostgatorPackagePaths
 
     public function invalidate(): void
     {
-        // Preflight the complete package before changing either readiness or content.
-        $this->assertPackageSafe();
+        // Prove the metadata and output locations before changing either one.
         $buildInfo = $this->buildInfo();
         $mirror = $this->mirror();
 
-        // Readiness is removed before package cleanup.
+        // Readiness is removed before inspecting or cleaning recursive content.
         if (is_file($buildInfo) && !unlink($buildInfo)) {
             throw new RuntimeException('Unable to invalidate build-info.json.');
         }
         if (is_dir($mirror)) {
+            $this->assertPackageSafe();
             $this->removeDirectory($mirror);
         }
     }
@@ -170,14 +187,19 @@ final class HostgatorPackagePaths
     /** @return list<string> */
     private function segments(string $relative): array
     {
-        $normalized = trim(str_replace('\\', '/', $relative), '/');
-        if ($normalized === '') {
+        if ($relative === '') {
             return [];
         }
-        if (str_contains($normalized, "\0") || preg_match('/^[A-Za-z]:\//', $normalized) === 1) {
+        if (str_contains($relative, "\0")
+            || str_contains($relative, '\\')
+            || str_starts_with($relative, '/')
+            || str_ends_with($relative, '/')
+            || str_contains($relative, ':')
+            || preg_match('/[\x00-\x1F\x7F]/', $relative) === 1
+        ) {
             throw new RuntimeException('Unsafe deployment path.');
         }
-        $segments = explode('/', $normalized);
+        $segments = explode('/', $relative);
         foreach ($segments as $segment) {
             if ($segment === '' || $segment === '.' || $segment === '..') {
                 throw new RuntimeException('Deployment path traversal is not allowed.');

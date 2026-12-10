@@ -7,10 +7,8 @@ use TemplateTools\HostgatorMirrorVerifier;
 require __DIR__ . '/lib/HostgatorMirrorVerifier.php';
 
 $root = dirname(__DIR__);
-$manifest = require $root . '/deploy/hostgator/config/deploy.php';
-
 try {
-    $result = (new HostgatorMirrorVerifier($root, $manifest))->verify();
+    $result = HostgatorMirrorVerifier::fromManifestFile($root)->verify();
     $output = HostgatorMirrorVerifier::format($result);
     fwrite(HostgatorMirrorVerifier::passed($result) ? STDOUT : STDERR, $output);
     exit(HostgatorMirrorVerifier::passed($result) ? 0 : 1);

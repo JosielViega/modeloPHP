@@ -3,13 +3,19 @@
 declare(strict_types=1);
 
 use TemplateTools\DeployCoverageGuard;
+use TemplateTools\HostgatorPackagePaths;
 
 require __DIR__ . '/lib/DeployCoverageGuard.php';
+require __DIR__ . '/lib/HostgatorPackagePaths.php';
 
 $root = dirname(__DIR__);
-$manifest = require $root . '/deploy/hostgator/config/deploy.php';
 
 try {
+    $manifestPath = (new HostgatorPackagePaths($root))->manifestFile();
+    $manifest = require $manifestPath;
+    if (!is_array($manifest)) {
+        throw new RuntimeException('Deployment manifest must return an array.');
+    }
     $result = (new DeployCoverageGuard($root, $manifest))->audit();
     $output = DeployCoverageGuard::format($result);
     $stream = DeployCoverageGuard::passed($result) ? STDOUT : STDERR;

@@ -219,6 +219,52 @@ PHP);
         }
     }
 
+    public function testBuildRejectsManifestChangedDuringDependencyInstallation(): void
+    {
+        $this->writeManifest($this->manifest);
+        $this->write('composer.phar', <<<'PHP'
+<?php
+if (in_array('--version', $argv, true)) {
+    echo "Composer version 2.8.0 2026-01-01 00:00:00\n";
+    exit(0);
+}
+$workingDirectory = null;
+foreach ($argv as $argument) {
+    if (str_starts_with($argument, '--working-dir=')) {
+        $workingDirectory = substr($argument, strlen('--working-dir='));
+    }
+}
+@mkdir($workingDirectory . '/vendor/composer', 0777, true);
+file_put_contents($workingDirectory . '/vendor/autoload.php', '<?php');
+file_put_contents($workingDirectory . '/vendor/composer/installed.json', '{"packages":[]}');
+file_put_contents(dirname($workingDirectory, 3) . '/deploy/hostgator/config/deploy.php', '<?php return [];');
+PHP);
+
+        try {
+            $this->build();
+            self::fail('The manifest mutation should fail the build.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('manifest file changed during the build', $exception->getMessage());
+            self::assertFileDoesNotExist($this->root . '/deploy/hostgator/build-info.json');
+            self::assertDirectoryDoesNotExist($this->mirror);
+        }
+    }
+
+    public function testDirectManifestLoaderInvalidatesReadyPackageBeforeRejectingManifest(): void
+    {
+        $this->build();
+        $this->write('deploy/hostgator/config/deploy.php', '<?php return "invalid";');
+
+        try {
+            HostgatorMirrorBuilder::fromManifestFile($this->root, $this->root . '/composer.phar');
+            self::fail('The invalid manifest should be rejected.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('must return an array', $exception->getMessage());
+            self::assertFileDoesNotExist($this->root . '/deploy/hostgator/build-info.json');
+            self::assertDirectoryDoesNotExist($this->mirror);
+        }
+    }
+
     public function testRejectsTraversalInMetadata(): void
     {
         $this->build();
@@ -228,6 +274,34 @@ PHP);
         file_put_contents($info, json_encode($metadata, JSON_THROW_ON_ERROR));
 
         $this->expectVerifierException('traversal');
+    }
+
+    public function testRejectsAbsoluteDriveRelativeAndBackslashMetadataPaths(): void
+    {
+        $this->build();
+        $info = $this->root . '/deploy/hostgator/build-info.json';
+        $original = json_decode((string) file_get_contents($info), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach (['/absolute.php', 'C:/absolute.php', 'C:relative.php', 'public\\index.php'] as $unsafe) {
+            $metadata = $original;
+            $metadata['files'][0]['path'] = $unsafe;
+            file_put_contents($info, json_encode($metadata, JSON_THROW_ON_ERROR));
+            $this->expectVerifierException('Unsafe inventory path');
+        }
+    }
+
+    public function testLiteralBackslashNameCannotReplaceExpectedMirrorPath(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            self::markTestSkipped('Literal backslashes in filenames are not supported on Windows.');
+        }
+        $this->build();
+        $expected = $this->mirror . '/public/index.php';
+        $contents = (string) file_get_contents($expected);
+        unlink($expected);
+        file_put_contents($this->mirror . '/public\\index.php', $contents);
+
+        $this->expectVerifierException('Ambiguous filesystem name');
     }
 
     public function testDevelopmentOverrideRemainsOutsideMirrorInventory(): void
@@ -264,6 +338,7 @@ PHP);
                 (new HostgatorMirrorBuilder($this->root, $this->manifest, $this->root . '/composer.phar'))->invalidate();
                 self::fail('Invalidation should reject the symbolic link.');
             } catch (RuntimeException) {
+                self::assertFileDoesNotExist($this->root . '/deploy/hostgator/build-info.json');
                 self::assertFileExists($external . '/sentinel.txt');
             }
         } finally {
@@ -350,6 +425,14 @@ if ($workingDirectory === null) {
 file_put_contents($workingDirectory . '/vendor/autoload.php', '<?php');
 file_put_contents($workingDirectory . '/vendor/composer/installed.json', '{"packages":[]}');
 PHP);
+    }
+
+    private function writeManifest(array $manifest): void
+    {
+        $this->write(
+            'deploy/hostgator/config/deploy.php',
+            "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($manifest, true) . ";\n",
+        );
     }
 
     private function removeTree(string $path): void

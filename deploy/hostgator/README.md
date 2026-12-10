@@ -36,6 +36,8 @@ O primeiro comando é somente leitura e audita o inventário real do projeto, in
 
 O manifesto versionado está em `deploy/hostgator/config/deploy.php`. Ao surgir uma nova área de produção, adicione-a conscientemente à lista `include`; o builder não adota diretórios novos automaticamente.
 
+Os entrypoints validam o caminho confinado do manifesto antes de carregá-lo. Durante o build, o snapshot semântico em memória continua sendo usado para classificação, enquanto um fingerprint SHA-256 do arquivo real comprova que ele não desapareceu, ficou inválido ou mudou entre o carregamento e a publicação de `ready`. Uma mudança detectada invalida a tentativa inteira.
+
 ## Cobertura e categorias
 
 Cada arquivo inventariado precisa de exatamente uma classificação:
@@ -103,9 +105,9 @@ Se um nome protegido aparecer dentro de uma área de produção, a auditoria fal
 
 ## Confinamento do pacote
 
-Antes de ler, criar, escrever ou excluir o pacote, as ferramentas determinam a raiz canônica do projeto e validam `deploy/` e `deploy/hostgator/`. Links simbólicos, junctions/redirecionamentos detectáveis, traversal e arquivos especiais são rejeitados; a remoção recursiva nunca segue links. Metadados temporários ficam no mesmo diretório validado e são publicados por rename somente depois da verificação.
+Antes de ler, criar, escrever ou excluir o pacote, as ferramentas determinam a raiz canônica do projeto e validam `deploy/` e `deploy/hostgator/`. Links simbólicos, junctions/redirecionamentos detectáveis, traversal, nomes ambíguos e arquivos especiais são rejeitados; caminhos persistidos já devem ser relativos e canônicos com `/`, sem conversão silenciosa de barras invertidas. A invalidação comprova primeiro os ancestrais e o caminho dos metadados, remove `ready` e só então inspeciona e limpa recursivamente o mirror sem seguir links. Metadados temporários ficam no mesmo diretório validado e são publicados por rename somente depois da verificação.
 
-Essas verificações reduzem o risco de atingir caminhos externos e são cobertas por sentinelas em testes. Operações comuns de filesystem não oferecem transação contra um agente local malicioso trocando componentes exatamente após a validação; portanto não se alega proteção absoluta contra corridas intencionais. Execute o build apenas em uma árvore local confiável.
+Essas verificações, inclusive o fingerprint do manifesto, reduzem o risco de atingir caminhos externos ou publicar um snapshot divergente e são cobertas por sentinelas em testes. Operações comuns de filesystem não oferecem transação contra um agente local malicioso trocando componentes exatamente após a validação; portanto não se alega proteção absoluta contra corridas intencionais. Execute o build apenas em uma árvore local confiável.
 
 > As regras de exemplo devem ser MESCLADAS manualmente ao `.htaccess` existente do servidor quando necessário; nunca substitua o arquivo inteiro automaticamente.
 

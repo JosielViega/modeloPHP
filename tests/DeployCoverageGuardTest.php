@@ -153,6 +153,19 @@ final class DeployCoverageGuardTest extends TestCase
         self::assertTrue(DeployCoverageGuard::passed($this->audit()));
     }
 
+    public function testRejectsLiteralBackslashFilesystemNameWithoutPathCollision(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            self::markTestSkipped('Literal backslashes in filenames are not supported on Windows.');
+        }
+        $this->write('app\\index.php', 'ambiguous');
+
+        $result = $this->audit();
+        self::assertFalse(DeployCoverageGuard::passed($result));
+        self::assertStringContainsString('Ambiguous filesystem name', implode('\n', $result['violations']));
+        self::assertSame(['app/index.php'], $result['productionPaths']);
+    }
+
     public function testRejectsProtectedFileInsideProductionArea(): void
     {
         $this->write('app/.env');
