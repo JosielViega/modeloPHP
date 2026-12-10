@@ -106,10 +106,54 @@ final class ProjectStatusTest extends TestCase
     public function testCollectionDoesNotModifyProjectFiles(): void
     {
         $before = $this->fileHashes();
+        $indexBefore = hash_file('sha256', $this->root . '/.git/index');
 
         $this->projectStatus()->collect();
 
         self::assertSame($before, $this->fileHashes());
+        self::assertSame($indexBefore, hash_file('sha256', $this->root . '/.git/index'));
+    }
+
+    public function testRejectsAncestorRepositoryInsteadOfTreatingSubdirectoryAsRoot(): void
+    {
+        $subdirectory = $this->root . '/nested-project';
+        mkdir($subdirectory);
+        file_put_contents($subdirectory . '/composer.json', "{\"name\":\"derived/nested\"}\n");
+        $guard = new DocumentationGuard($subdirectory, [], 'state.md');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('exact Git repository root');
+        (new ProjectStatus($subdirectory, $guard, 'git', PHP_BINARY))->collect();
+    }
+
+    public function testRejectsComposerJsonSymlinkOutsideProject(): void
+    {
+        $external = sys_get_temp_dir() . '/modelo-php-composer-' . bin2hex(random_bytes(6)) . '.json';
+        file_put_contents($external, "{\"name\":\"outside/project\"}\n");
+        unlink($this->root . '/composer.json');
+        if (!@symlink($external, $this->root . '/composer.json')) {
+            @unlink($external);
+            self::markTestSkipped('Symbolic links are not available in this environment.');
+        }
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('composer.json is missing or unsafe');
+            $this->projectStatus()->collect();
+        } finally {
+            @unlink($this->root . '/composer.json');
+            @unlink($external);
+        }
+    }
+
+    public function testDoesNotPrintInvalidDocumentedStateValues(): void
+    {
+        $invalid = str_replace('status=IMPLEMENTED', 'status=UNTRUSTED_VALUE', $this->state());
+        $this->write('docs/project/PROJECT_STATE.md', $invalid);
+
+        $output = ProjectStatus::format($this->projectStatus()->collect());
+
+        self::assertStringContainsString('Documented status: Unavailable', $output);
+        self::assertStringNotContainsString('UNTRUSTED_VALUE', $output);
     }
 
     private function projectStatus(?array $manifest = null): ProjectStatus

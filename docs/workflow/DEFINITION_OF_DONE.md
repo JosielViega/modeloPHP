@@ -2,6 +2,7 @@
 
 ## Gate do Executor
 - [ ] Objetivo, escopo e contratos respeitados; desvios relatados.
+- [ ] Quando fornecido, contrato determinístico executado pelo caminho explícito; falhas objetivas resolvidas ou relatadas sem tratá-lo como aprovação semântica.
 - [ ] Código e testes adequados à mudança implementados.
 - [ ] Testes focados e gates finais aplicáveis executados; falhas não ocultadas.
 - [ ] Segurança, dados persistentes e configuração preservados.

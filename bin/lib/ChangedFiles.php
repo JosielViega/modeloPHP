@@ -28,6 +28,18 @@ final class ChangedFiles
      */
     public function collect(?string $base = null): array
     {
+        return $this->collectInternal($base, true);
+    }
+
+    /** @return array{base: string, paths: list<string>, existing: list<string>, deleted: list<string>, renames: list<array{from: string, to: string}>, whitespaceErrors: list<string>} */
+    public function collectPaths(?string $base = null): array
+    {
+        return $this->collectInternal($base, false);
+    }
+
+    /** @return array{base: string, paths: list<string>, existing: list<string>, deleted: list<string>, renames: list<array{from: string, to: string}>, whitespaceErrors: list<string>} */
+    private function collectInternal(?string $base, bool $inspectWhitespace): array
+    {
         $this->assertRepository();
         $reference = $base ?? 'HEAD';
         $resolved = trim($this->git(['rev-parse', '--verify', '--end-of-options', $reference . '^{commit}'])['stdout']);
@@ -46,10 +58,12 @@ final class ChangedFiles
                 $deletedRecords,
                 $renames,
             );
-            $whitespaceErrors = array_merge(
-                $whitespaceErrors,
-                $this->gitCheck(['diff', '--check', $resolved . '..HEAD', '--']),
-            );
+            if ($inspectWhitespace) {
+                $whitespaceErrors = array_merge(
+                    $whitespaceErrors,
+                    $this->gitCheck(['diff', '--check', $resolved . '..HEAD', '--']),
+                );
+            }
         }
 
         $this->mergeNameStatus(
@@ -64,13 +78,17 @@ final class ChangedFiles
             $deletedRecords,
             $renames,
         );
-        $whitespaceErrors = array_merge($whitespaceErrors, $this->gitCheck(['diff', '--cached', '--check', '--']));
-        $whitespaceErrors = array_merge($whitespaceErrors, $this->gitCheck(['diff', '--check', '--']));
+        if ($inspectWhitespace) {
+            $whitespaceErrors = array_merge($whitespaceErrors, $this->gitCheck(['diff', '--cached', '--check', '--']));
+            $whitespaceErrors = array_merge($whitespaceErrors, $this->gitCheck(['diff', '--check', '--']));
+        }
 
         $untracked = $this->parseNulList($this->git(['ls-files', '--others', '--exclude-standard', '-z'])['stdout']);
         foreach ($untracked as $path) {
             $records[$this->canonicalPath($path)] = true;
-            array_push($whitespaceErrors, ...$this->untrackedWhitespaceErrors($path));
+            if ($inspectWhitespace) {
+                array_push($whitespaceErrors, ...$this->untrackedWhitespaceErrors($path));
+            }
         }
 
         $paths = array_keys($records);
@@ -249,7 +267,7 @@ final class ChangedFiles
     /** @return array{stdout: string, stderr: string, exitCode: int} */
     private function git(array $arguments, array $allowedExitCodes = [0]): array
     {
-        $command = array_merge([$this->gitBinary, '-C', $this->root], $arguments);
+        $command = array_merge([$this->gitBinary, '--no-optional-locks', '-C', $this->root], $arguments);
         $result = Subprocess::run($command, $this->root);
         if (!in_array($result['exitCode'], $allowedExitCodes, true)) {
             $message = $this->compactDiagnostic($result['stderr']);

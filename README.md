@@ -77,6 +77,7 @@ composer check:quick
 composer docs:check
 composer project:status
 composer project:status -- --audit
+composer task:check -- --task=docs/workflow/tasks/HD-04C.json
 composer check
 composer deploy:audit
 composer deploy:verify
@@ -91,6 +92,8 @@ composer port:release
 Esses comandos são direcionados: arquivos ignorados pelo Git não entram em `check:changed`, e nenhum deles substitui os testes focados definidos pelo Host nem o fechamento com `composer check`. O check completo valida Composer, executa lint em todo PHP próprio classificado como production/development, roda PHPUnit e audita o deploy. `composer deploy:audit` também pode ser executado isoladamente e cobre o filesystem relevante, inclusive itens ignorados. Para migrations SQL:
 
 `composer docs:check` verifica a presença, conteúdo mínimo, confinamento e campos estruturados dos documentos essenciais; ele integra `composer check`, mas não avalia coerência semântica. `composer project:status` apresenta identidade, Git, ambiente e estado documentado sem modificar o projeto; a auditoria de deploy só é executada com `--audit`. O resumo não concede aprovação técnica.
+
+`composer task:check -- --task=<contrato.json>` valida um contrato JSON explícito: branch, commit-base ancestral, mudanças Git, escopo, arquivos/alterações obrigatórios e checks opcionais. Ele não procura tarefas automaticamente, não executa comandos do contrato, não escolhe testes e não substitui a revisão semântica do Host.
 
 ```bash
 composer migrate

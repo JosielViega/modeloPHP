@@ -342,12 +342,14 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 | `SubprocessTest` | Subprocessos | captura volumosa de STDOUT/STDERR e exit code | segurança semântica do comando chamado |
 | `DocumentationGuardTest` | Documentação | arquivos essenciais, confinamento e estado estruturado | coerência semântica do conteúdo |
 | `ProjectStatusTest` | Estado técnico | Git limpo/sujo/detached, resumo somente leitura e auditoria opcional | aprovação técnica ou sincronização remota |
+| `TaskContractTest` | Contrato de tarefa | schema, tipos, caminhos, confinamento e combinações | interpretação semântica do Context Pack |
+| `TaskCheckerTest` | Critérios objetivos | branch/base, união Git, escopo, obrigatórios e checks opcionais | suficiência dos testes, CI ou aprovação |
 
 **Limites:** não há navegador E2E, MySQL de teste, aplicação completa via HTTP nem testes específicos de controllers, health, Database, ErrorHandler, Logger, Session, View ou comandos CLI completos.
 
 **Classificação atual:** a suíte é majoritariamente unitária/de componente; `PortTest` integra com socket local e os testes de setup/registry/builder integram filesystem e artefato. Os testes do manifesto funcionam como contrato do pacote. Não há E2E de navegador.
 
-**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; compare `check:changed`, `check:quick`, `docs:check`, `project:status` e `check`; rode os testes focados indicados pelo Host; proponha o próximo teste pelo maior risco.
+**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; compare `check:changed`, `check:quick`, `docs:check`, `project:status`, `task:check` e `check`; rode os testes focados indicados pelo Host; proponha o próximo teste pelo maior risco.
 
 **Entregável:** matriz risco/teste/lacuna/proposta.
 

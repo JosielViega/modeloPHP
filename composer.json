@@ -39,6 +39,7 @@
         "check:changed": "@php bin/check-changed.php",
         "docs:check": "@php bin/docs-check.php",
         "project:status": "@php bin/project-status.php",
+        "task:check": "@php bin/task-check.php",
         "deploy:audit": "@php bin/deploy-audit.php",
         "deploy:invalidate": "@php bin/invalidate-hostgator-package.php",
         "deploy:verify": "@php bin/verify-hostgator-mirror.php",

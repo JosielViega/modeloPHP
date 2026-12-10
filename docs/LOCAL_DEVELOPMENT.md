@@ -24,6 +24,14 @@ composer project:status -- --audit
 
 `docs:check` valida somente estrutura, arquivos obrigatórios e campos estáveis de PROJECT_STATE; conteúdo semanticamente atual continua sujeito à revisão do Host. `project:status` é somente leitura e resume identidade, Git, PHP/Composer e estado documentado. Sem `--audit`, ele informa explicitamente que a auditoria não foi executada; com a opção, reutiliza o guard de deploy sem gerar mirror, instalar dependências ou executar verificação do pacote. Projetos derivados devem substituir identidade e estado pelos dados do próprio produto.
 
+Quando a tarefa fornecer um contrato explícito:
+
+```bash
+composer task:check -- --task=docs/workflow/tasks/HD-04C.json
+```
+
+O comando une mudanças commitadas desde a base, staged, unstaged, novos arquivos não ignorados, exclusões e ambos os lados de renomes. Ele é somente leitura, não executa PHPUnit nem comandos arbitrários e marca validações opcionais não solicitadas como `NOT RUN`. Arquivos ignorados pelo Git não são comprovados pelo escopo.
+
 ## Configuração automática
 
 Depois de `composer install`, execute:

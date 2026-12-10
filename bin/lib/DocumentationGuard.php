@@ -172,6 +172,11 @@ final class DocumentationGuard
     /** @return array{array<string, string>, list<string>} */
     private function parseState(string $content): array
     {
+        $start = '<!-- project-state:start -->';
+        $end = '<!-- project-state:end -->';
+        if (substr_count($content, $start) !== 1 || substr_count($content, $end) !== 1) {
+            return [[], ['state_block: expected exactly one complete marker pair']];
+        }
         if (preg_match('/<!-- project-state:start -->\R(.*?)\R<!-- project-state:end -->/s', $content, $match) !== 1) {
             return [[], ['state_block: missing project-state markers']];
         }

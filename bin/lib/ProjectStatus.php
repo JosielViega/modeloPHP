@@ -26,8 +26,8 @@ final class ProjectStatus
     /** @return array<string, mixed> */
     public function collect(bool $audit = false): array
     {
-        $identity = $this->identity();
         $git = $this->gitStatus();
+        $identity = $this->identity();
         $documentation = $this->documentation->check();
         $deploy = null;
         if ($audit) {
@@ -54,7 +54,7 @@ final class ProjectStatus
 
     public static function format(array $result): string
     {
-        $state = $result['documentation']['state'];
+        $state = $result['documentation']['passed'] ? $result['documentation']['state'] : [];
         $git = $result['git'];
         $documentedBranch = $state['work_branch'] ?? 'N/A';
         $branchNote = '';
@@ -108,7 +108,7 @@ final class ProjectStatus
 
     private function identity(): string
     {
-        $path = $this->root . '/composer.json';
+        $path = $this->safeProjectFile('composer.json');
         $content = file_get_contents($path);
         if ($content === false) {
             throw new RuntimeException('Unable to read composer.json for project identity.');
@@ -127,6 +127,12 @@ final class ProjectStatus
         $inside = $this->git(['rev-parse', '--is-inside-work-tree']);
         if (trim($inside['stdout']) !== 'true') {
             throw new RuntimeException('Project status requires a Git working tree.');
+        }
+        $top = trim($this->git(['rev-parse', '--show-toplevel'])['stdout']);
+        $root = realpath($this->root);
+        $canonicalTop = realpath($top);
+        if ($root === false || $canonicalTop === false || !$this->samePath($root, $canonicalTop)) {
+            throw new RuntimeException('Project status must run at the exact Git repository root.');
         }
         $head = trim($this->git(['rev-parse', '--verify', 'HEAD'])['stdout']);
         if (preg_match('/^[a-f0-9]{40}$/', $head) !== 1) {
@@ -162,7 +168,7 @@ final class ProjectStatus
     private function git(array $arguments, array $allowedExitCodes = [0]): array
     {
         try {
-            $result = Subprocess::run(array_merge([$this->gitBinary, '-C', $this->root], $arguments), $this->root);
+            $result = Subprocess::run(array_merge([$this->gitBinary, '--no-optional-locks', '-C', $this->root], $arguments), $this->root);
         } catch (Throwable $exception) {
             throw new RuntimeException('Git is unavailable: ' . $exception->getMessage(), 0, $exception);
         }
@@ -172,6 +178,48 @@ final class ProjectStatus
         }
 
         return $result;
+    }
+
+    private function safeProjectFile(string $relative): string
+    {
+        $root = realpath($this->root);
+        if ($root === false || !is_dir($root) || is_link($this->root)) {
+            throw new RuntimeException('Project root is not a safe directory.');
+        }
+        $path = $root . DIRECTORY_SEPARATOR . $relative;
+        if (is_link($path) || !is_file($path)) {
+            throw new RuntimeException($relative . ' is missing or unsafe.');
+        }
+        $canonical = realpath($path);
+        if ($canonical === false || !$this->samePath($canonical, $path) || !$this->withinRoot($canonical, $root)) {
+            throw new RuntimeException($relative . ' confinement could not be proven.');
+        }
+
+        return $path;
+    }
+
+    private function withinRoot(string $path, string $root): bool
+    {
+        $path = str_replace('\\', '/', $path);
+        $root = rtrim(str_replace('\\', '/', $root), '/');
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $path = strtolower($path);
+            $root = strtolower($root);
+        }
+
+        return $path === $root || str_starts_with($path, $root . '/');
+    }
+
+    private function samePath(string $left, string $right): bool
+    {
+        $left = rtrim(str_replace('\\', '/', $left), '/');
+        $right = rtrim(str_replace('\\', '/', $right), '/');
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $left = strtolower($left);
+            $right = strtolower($right);
+        }
+
+        return $left === $right;
     }
 
     private function composerVersion(): string

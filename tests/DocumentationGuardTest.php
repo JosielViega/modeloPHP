@@ -84,6 +84,33 @@ MD);
         self::assertContains('manual_validation: missing', $errors);
     }
 
+    public function testRejectsDuplicateStateBlocksAndMarkers(): void
+    {
+        $state = $this->validState();
+        $this->write('docs/project/PROJECT_STATE.md', $state . "\n" . $state);
+
+        self::assertContains(
+            'state_block: expected exactly one complete marker pair',
+            $this->guard()->check()['invalidStateFields'],
+        );
+
+        $this->write('docs/project/PROJECT_STATE.md', $state . "\n<!-- project-state:start -->\n");
+        self::assertContains(
+            'state_block: expected exactly one complete marker pair',
+            $this->guard()->check()['invalidStateFields'],
+        );
+    }
+
+    public function testRejectsIncompleteStateMarkers(): void
+    {
+        $this->write('docs/project/PROJECT_STATE.md', "# State\n<!-- project-state:start -->\nstatus=IMPLEMENTED\n");
+
+        self::assertContains(
+            'state_block: expected exactly one complete marker pair',
+            $this->guard()->check()['invalidStateFields'],
+        );
+    }
+
     private function guard(): DocumentationGuard
     {
         return new DocumentationGuard(

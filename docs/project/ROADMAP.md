@@ -5,9 +5,9 @@
 | HD-01 | Governança, contexto mínimo, esforço, documentação viva, tarefas/relatórios, testes, Definition of Done e mapa | APPROVED |
 | HD-02 | Deploy Coverage Guard: inventário, classificação, auditoria e bloqueio de omissões | APPROVED |
 | HD-03 | Integridade do mirror: verificação independente, inventário/hash, falhas seguras e testes de regressão | APPROVED |
-| HD-04A/04A.1 | Validações direcionadas: check:quick, check:changed, cobertura do lint, escala da auditoria e robustez de arquivos/subprocessos | IMPLEMENTED — aguardando revisão do Host |
-| HD-04B | Documentação e estado técnico: docs:check, project:status | IMPLEMENTED — aguardando revisão do Host |
-| HD-04C | Critérios automatizáveis de tarefa: task:check, sem alegar validação semântica | PLANNED |
+| HD-04A/04A.1 | Validações direcionadas: check:quick, check:changed, cobertura do lint, escala da auditoria e robustez de arquivos/subprocessos | HOST_REVIEW — confirmação técnica, sem aprovação final |
+| HD-04B | Documentação e estado técnico: docs:check, project:status | HOST_REVIEW — confirmação técnica, sem aprovação final |
+| HD-04C | Critérios automatizáveis de tarefa: task:check, sem alegar validação semântica | IMPLEMENTED — aguardando revisão do Host |
 | HD-05 | CI Windows/Linux, gates de deploy e política de execução econômica | PLANNED |
 | HD-06 | Simulação de projeto derivado, atualização do plano de estudo, revisão e publicação | PLANNED |
 
