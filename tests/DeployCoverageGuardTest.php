@@ -51,6 +51,7 @@ final class DeployCoverageGuardTest extends TestCase
         self::assertTrue(DeployCoverageGuard::passed($result));
         self::assertSame(1, $result['productionFiles']);
         self::assertSame(['app/index.php'], $result['productionPaths']);
+        self::assertContains('app/index.php', $result['lintPaths']);
     }
 
     public function testDevelopmentOverrideInsideProductionDirectoryChangesEffectiveInventory(): void
@@ -130,6 +131,22 @@ final class DeployCoverageGuardTest extends TestCase
         $result = $this->audit();
         self::assertTrue(DeployCoverageGuard::passed($result));
         self::assertSame(2, $result['productionFiles']);
+    }
+
+    public function testLintInventoryIncludesNewClassifiedDevelopmentAreaAndExcludesGeneratedFiles(): void
+    {
+        $this->write('tools/check.php', '<?php');
+        $this->write('vendor/package/generated.php', '<?php invalid');
+        $this->manifest['classifications']['development'][] = 'tools/';
+
+        $result = $this->audit();
+        self::assertTrue(DeployCoverageGuard::passed($result));
+        self::assertContains('tools/check.php', $result['lintPaths']);
+        self::assertNotContains('vendor/package/generated.php', $result['lintPaths']);
+        self::assertSame($result['lintPaths'], array_values(array_unique($result['lintPaths'])));
+        $sorted = $result['lintPaths'];
+        sort($sorted, SORT_STRING);
+        self::assertSame($sorted, $result['lintPaths']);
     }
 
     public function testReportsNewUnclassifiedDirectoryContents(): void

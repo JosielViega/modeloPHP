@@ -39,6 +39,7 @@ final class DeployCoverageGuard
      * @return array{
      *     productionFiles: int,
      *     productionPaths: list<string>,
+     *     lintPaths: list<string>,
      *     unclassified: list<string>,
      *     conflicts: array<string, list<string>>,
      *     violations: list<string>
@@ -50,6 +51,7 @@ final class DeployCoverageGuard
         $this->inventoryViolations = [];
 
         $productionPaths = [];
+        $lintPaths = [];
         $unclassified = [];
         $conflicts = $this->ruleConflicts();
         $violations = $this->manifestSourceViolations();
@@ -81,6 +83,9 @@ final class DeployCoverageGuard
             if (in_array('production', $categories, true)) {
                 $productionPaths[] = $path;
             }
+            if (array_intersect($categories, ['production', 'development']) !== []) {
+                $lintPaths[] = $path;
+            }
         }
 
         array_push($violations, ...$this->inventoryViolations);
@@ -88,6 +93,7 @@ final class DeployCoverageGuard
 
         sort($unclassified, SORT_STRING);
         sort($productionPaths, SORT_STRING);
+        sort($lintPaths, SORT_STRING);
         ksort($conflicts, SORT_STRING);
         $violations = array_values(array_unique($violations));
         sort($violations, SORT_STRING);
@@ -95,6 +101,7 @@ final class DeployCoverageGuard
         return [
             'productionFiles' => count($productionPaths),
             'productionPaths' => $productionPaths,
+            'lintPaths' => $lintPaths,
             'unclassified' => $unclassified,
             'conflicts' => $conflicts,
             'violations' => $violations,
@@ -261,14 +268,15 @@ final class DeployCoverageGuard
         }
 
         $files = [];
-        $this->scanDirectory(rtrim($this->root, '/\\'), '', $files);
+        $seen = [];
+        $this->scanDirectory(rtrim($this->root, '/\\'), '', $files, $seen);
         sort($files, SORT_STRING);
 
         return $files;
     }
 
-    /** @param list<string> $files */
-    private function scanDirectory(string $directory, string $prefix, array &$files): void
+    /** @param list<string> $files @param array<string, true> $seen */
+    private function scanDirectory(string $directory, string $prefix, array &$files, array &$seen): void
     {
         $iterator = new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS);
         foreach ($iterator as $item) {
@@ -288,15 +296,16 @@ final class DeployCoverageGuard
                 if ($this->skipDirectory($relative)) {
                     continue;
                 }
-                $this->scanDirectory($item->getPathname(), $relative, $files);
+                $this->scanDirectory($item->getPathname(), $relative, $files, $seen);
                 continue;
             }
 
             if ($item->isFile()) {
-                if (in_array($relative, $files, true)) {
+                if (isset($seen[$relative])) {
                     $this->inventoryViolations[] = 'Duplicate canonical inventory path: ' . $relative;
                     continue;
                 }
+                $seen[$relative] = true;
                 $files[] = $relative;
             }
         }

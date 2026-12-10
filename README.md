@@ -72,6 +72,8 @@ Acesse o endereço mostrado pelo comando. O servidor embutido é apenas uma conv
 ```bash
 composer test
 composer lint
+composer check:changed
+composer check:quick
 composer check
 composer deploy:audit
 composer deploy:verify
@@ -81,7 +83,9 @@ composer port:release
 
 `port:status` mostra somente a reserva e configuração do projeto atual. `port:release` libera somente sua reserva, sem alterar `.env` ou processos.
 
-`composer check` executa `composer validate --strict`, valida a sintaxe dos arquivos PHP próprios, roda os testes e audita a cobertura do deploy. `composer deploy:audit` também pode ser executado isoladamente: ele falha quando encontra arquivo sem classificação, conflito ou violação de segurança. Para migrations SQL:
+`composer check:changed` valida whitespace e executa lint apenas nos arquivos PHP alterados existentes; use `composer check:changed -- --base=<commit>` para incluir commits desde uma referência. A seleção une mudanças commitadas desde a base explícita, staged, unstaged e arquivos novos não ignorados, sem tentar escolher testes afetados. `composer check:quick` compõe Composer validate, check:changed e deploy:audit para ciclos rápidos.
+
+Esses comandos são direcionados: arquivos ignorados pelo Git não entram em `check:changed`, e nenhum deles substitui os testes focados definidos pelo Host nem o fechamento com `composer check`. O check completo valida Composer, executa lint em todo PHP próprio classificado como production/development, roda PHPUnit e audita o deploy. `composer deploy:audit` também pode ser executado isoladamente e cobre o filesystem relevante, inclusive itens ignorados. Para migrations SQL:
 
 ```bash
 composer migrate

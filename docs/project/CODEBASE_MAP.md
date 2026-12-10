@@ -10,7 +10,7 @@ Use para localizar módulos. Consulte somente as linhas pertinentes à tarefa.
 | Configuração e banco | .env.example, config/{app,database}.php, app/Core/Database.php, bin/migrate.php, database/migrations/ | docs/ARCHITECTURE.md |
 | Desenvolvimento local | bin/{setup,serve,server-router,port-status,port-release}.php, bin/lib/{Port,PortRegistry,ProjectSetup}.php | tests/{Port,PortRegistry,ProjectSetup}Test.php, docs/LOCAL_DEVELOPMENT.md |
 | Deploy | bin/{deploy-audit,invalidate-hostgator-package,build-hostgator-mirror,verify-hostgator-mirror}.php, bin/lib/{DeployCoverageGuard,HostgatorPackagePaths,HostgatorMirrorBuilder,HostgatorMirrorVerifier}.php, deploy/hostgator/config/deploy.php | tests/{DeployCoverageGuard,HostgatorDeployManifest,HostgatorMirrorBuilder,HostgatorMirrorVerifier}Test.php, deploy/hostgator/README.md |
-| Qualidade | composer.json, bin/lint.php, phpunit.xml, .github/workflows/ci.yml | tests/ |
+| Qualidade | composer.json, bin/{lint,check-changed}.php, bin/lib/{ChangedFiles,PhpLinter}.php, phpunit.xml, .github/workflows/ci.yml | tests/{ChangedFiles,PhpLinter,HostgatorDeployManifest}Test.php |
 | Estudo | docs/PLANO_DE_ESTUDO_E_REVISAO.md | roteiro de aprendizagem e revisão |
 
 Chaves entre chaves na tabela são abreviações de caminhos individuais. Não há repositórios/serviços de domínio concretos no template. Atualizar este mapa quando pontos de entrada mudarem; não listar todos os métodos.

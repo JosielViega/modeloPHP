@@ -337,12 +337,14 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 | `DeployCoverageGuardTest` | Guard de deploy | inventário, categorias, conflitos, paths, required production e omissões | necessidade semântica inferida ou servidor remoto |
 | `HostgatorDeployManifestTest` | Manifesto | allowlist e proteções | servidor remoto |
 | `HostgatorMirrorBuilderTest` | Builder | mirror e ausência de proibidos/dev packages | cópia/execução na HostGator |
+| `ChangedFilesTest` | Seleção Git | união de base, staged, unstaged, novos, removidos e renomes | testes afetados semanticamente |
+| `PhpLinterTest` | Lint | sintaxe PHP compartilhada e exclusão de não PHP/removidos | comportamento da aplicação |
 
 **Limites:** não há navegador E2E, MySQL de teste, aplicação completa via HTTP nem testes específicos de controllers, health, Database, ErrorHandler, Logger, Session, View ou comandos CLI completos.
 
 **Classificação atual:** a suíte é majoritariamente unitária/de componente; `PortTest` integra com socket local e os testes de setup/registry/builder integram filesystem e artefato. Os testes do manifesto funcionam como contrato do pacote. Não há E2E de navegador.
 
-**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; rode `test`, `lint` e `check`; proponha o próximo teste pelo maior risco.
+**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; compare `check:changed`, `check:quick` e `check`; rode os testes focados indicados pelo Host; proponha o próximo teste pelo maior risco.
 
 **Entregável:** matriz risco/teste/lacuna/proposta.
 

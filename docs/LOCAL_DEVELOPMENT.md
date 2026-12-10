@@ -2,6 +2,18 @@
 
 > Cada projeto deve utilizar uma porta local própria.
 
+## Validação durante a implementação
+
+Use `composer check:changed` para validar whitespace e sintaxe PHP somente nas mudanças staged, unstaged e não versionadas não ignoradas. Uma base explícita inclui também commits posteriores:
+
+```bash
+composer check:changed
+composer check:changed -- --base=<commit>
+composer check:quick
+```
+
+`check:quick` executa Composer validate, `check:changed` e `deploy:audit`; não roda PHPUnit completo nem gera o mirror. O Host continua definindo testes focados. Antes de concluir uma tarefa, execute os gates completos solicitados, normalmente incluindo `composer check`. Arquivos ignorados não entram na seleção Git, mas continuam sujeitos à auditoria completa do deploy quando relevantes.
+
 ## Configuração automática
 
 Depois de `composer install`, execute:

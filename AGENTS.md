@@ -19,6 +19,8 @@ Este repositório usa Host-Driven Development. O usuário é dono do produto e a
 - Depois de duas abordagens substancialmente diferentes sem progresso, interrompa o ciclo e entregue BLOCKED com evidências. Correções simples e testes focados não são contados mecanicamente como tentativas.
 
 ## Testes
+- Durante a implementação, use `composer check:changed` para alterações locais e `composer check:quick` para validação direcionada mais auditoria; eles não escolhem testes afetados nem substituem os testes focados definidos pelo Host.
+- No fechamento, preserve `composer check` e os gates finais do Context Pack. Arquivos ignorados não entram em `check:changed`; `deploy:audit` continua cobrindo o filesystem relevante.
 - Execute testes focados durante a implementação e a validação final indicada pelo Host; não repita suites completas sem necessidade.
 - Unitários, integração, HTTP/API, lint, builds e testes de código nativo são permitidos.
 - Automação de interface somente no navegador, quando necessária e delimitada. Não use controle remoto do desktop, mouse/teclado do sistema, automação de aplicativos nativos nem capturas de desktop.

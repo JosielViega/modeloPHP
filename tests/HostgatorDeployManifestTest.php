@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests;
 
 use PHPUnit\Framework\TestCase;
+use TemplateTools\DeployCoverageGuard;
+
+require_once dirname(__DIR__) . '/bin/lib/DeployCoverageGuard.php';
 
 final class HostgatorDeployManifestTest extends TestCase
 {
@@ -73,5 +76,25 @@ final class HostgatorDeployManifestTest extends TestCase
         self::assertContains('bin/verify-hostgator-mirror.php', $this->manifest['classifications']['development']);
         self::assertContains('bin/lib/HostgatorMirrorVerifier.php', $this->manifest['classifications']['development']);
         self::assertContains('bin/lib/HostgatorPackagePaths.php', $this->manifest['classifications']['development']);
+    }
+
+    public function testValidationCommandContractsRemainSeparated(): void
+    {
+        $composer = json_decode((string) file_get_contents(dirname(__DIR__) . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame('@php bin/check-changed.php', $composer['scripts']['check:changed']);
+        self::assertSame(['@composer validate --strict', '@check:changed', '@deploy:audit'], $composer['scripts']['check:quick']);
+        self::assertSame(['@composer validate --strict', '@lint', '@test', '@deploy:audit'], $composer['scripts']['check']);
+        self::assertNotContains('@test', $composer['scripts']['check:quick']);
+        self::assertNotContains('@php bin/build-hostgator-mirror.php', $composer['scripts']['check:quick']);
+    }
+
+    public function testFullLintInventoryCoversManifestAndExcludesGeneratedDependencies(): void
+    {
+        $result = (new DeployCoverageGuard(dirname(__DIR__), $this->manifest))->audit();
+
+        self::assertTrue(DeployCoverageGuard::passed($result));
+        self::assertContains('deploy/hostgator/config/deploy.php', $result['lintPaths']);
+        self::assertNotContains('vendor/autoload.php', $result['lintPaths']);
     }
 }
