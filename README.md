@@ -74,6 +74,9 @@ composer test
 composer lint
 composer check:changed
 composer check:quick
+composer docs:check
+composer project:status
+composer project:status -- --audit
 composer check
 composer deploy:audit
 composer deploy:verify
@@ -86,6 +89,8 @@ composer port:release
 `composer check:changed` valida whitespace e executa lint apenas nos arquivos PHP alterados existentes; use `composer check:changed -- --base=<commit>` para incluir commits desde uma referência. A seleção une mudanças commitadas desde a base explícita, staged, unstaged e arquivos novos não ignorados, sem tentar escolher testes afetados. O lint sempre lê o conteúdo atual e seguro do working tree: a camada staged seleciona o caminho, mas não faz lint do blob isolado do índice. Arquivos binários novos continuam na seleção, porém são excluídos da inspeção textual de whitespace pelo mesmo indício econômico de byte NUL usado pelo Git. `composer check:quick` compõe Composer validate, check:changed e deploy:audit para ciclos rápidos.
 
 Esses comandos são direcionados: arquivos ignorados pelo Git não entram em `check:changed`, e nenhum deles substitui os testes focados definidos pelo Host nem o fechamento com `composer check`. O check completo valida Composer, executa lint em todo PHP próprio classificado como production/development, roda PHPUnit e audita o deploy. `composer deploy:audit` também pode ser executado isoladamente e cobre o filesystem relevante, inclusive itens ignorados. Para migrations SQL:
+
+`composer docs:check` verifica a presença, conteúdo mínimo, confinamento e campos estruturados dos documentos essenciais; ele integra `composer check`, mas não avalia coerência semântica. `composer project:status` apresenta identidade, Git, ambiente e estado documentado sem modificar o projeto; a auditoria de deploy só é executada com `--audit`. O resumo não concede aprovação técnica.
 
 ```bash
 composer migrate

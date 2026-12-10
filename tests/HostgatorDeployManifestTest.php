@@ -84,8 +84,12 @@ final class HostgatorDeployManifestTest extends TestCase
 
         self::assertSame('@php bin/check-changed.php', $composer['scripts']['check:changed']);
         self::assertSame(['@composer validate --strict', '@check:changed', '@deploy:audit'], $composer['scripts']['check:quick']);
-        self::assertSame(['@composer validate --strict', '@lint', '@test', '@deploy:audit'], $composer['scripts']['check']);
+        self::assertSame('@php bin/docs-check.php', $composer['scripts']['docs:check']);
+        self::assertSame('@php bin/project-status.php', $composer['scripts']['project:status']);
+        self::assertSame(['@composer validate --strict', '@docs:check', '@lint', '@test', '@deploy:audit'], $composer['scripts']['check']);
         self::assertNotContains('@test', $composer['scripts']['check:quick']);
+        self::assertNotContains('@docs:check', $composer['scripts']['check:quick']);
+        self::assertNotContains('@project:status', $composer['scripts']['check']);
         self::assertNotContains('@php bin/build-hostgator-mirror.php', $composer['scripts']['check:quick']);
     }
 

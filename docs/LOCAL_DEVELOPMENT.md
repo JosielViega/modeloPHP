@@ -14,6 +14,16 @@ composer check:quick
 
 `check:quick` executa Composer validate, `check:changed` e `deploy:audit`; não roda PHPUnit completo nem gera o mirror. O Host continua definindo testes focados. A seleção staged identifica caminhos alterados, enquanto o lint direcionado valida o conteúdo atual desses caminhos no working tree, não o blob isolado do índice. Arquivos binários novos permanecem selecionados, mas não passam pela leitura textual de whitespace; links simbólicos, arquivos especiais e caminhos fora da raiz segura são rejeitados. Antes de concluir uma tarefa, execute os gates completos solicitados, normalmente incluindo `composer check`. Arquivos ignorados não entram na seleção Git, mas continuam sujeitos à auditoria completa do deploy quando relevantes.
 
+## Documentação e resumo técnico
+
+```bash
+composer docs:check
+composer project:status
+composer project:status -- --audit
+```
+
+`docs:check` valida somente estrutura, arquivos obrigatórios e campos estáveis de PROJECT_STATE; conteúdo semanticamente atual continua sujeito à revisão do Host. `project:status` é somente leitura e resume identidade, Git, PHP/Composer e estado documentado. Sem `--audit`, ele informa explicitamente que a auditoria não foi executada; com a opção, reutiliza o guard de deploy sem gerar mirror, instalar dependências ou executar verificação do pacote. Projetos derivados devem substituir identidade e estado pelos dados do próprio produto.
+
 ## Configuração automática
 
 Depois de `composer install`, execute:

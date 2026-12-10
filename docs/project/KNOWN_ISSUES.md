@@ -6,6 +6,7 @@
 - **Limite de verificação:** mirror local e testes não comprovam funcionamento em produção HostGator. Documentos não substituem evidência de execução; testes manuais dependem do usuário.
 - **Economia:** não existe medição automática de consumo nem garantia de redução. A metodologia deve ser avaliada com tarefas reais e métricas observadas.
 - **Validação direcionada:** `check:changed` depende do Git e exclui arquivos ignorados; não seleciona testes afetados nem substitui `check`. O lint lê o working tree atual mesmo quando o caminho foi selecionado pela camada staged, e a distinção binário/texto usa a heurística econômica de byte NUL inicial compatível com Git. `deploy:audit` e os gates completos permanecem necessários.
-- **Ferramentas planejadas:** docs:check, project:status e task:check ainda não estão disponíveis; serão implementadas e documentadas por etapa. `check:quick`, `check:changed`, `deploy:audit` e `deploy:verify` já estão disponíveis.
+- **Documentação e estado:** `docs:check` confirma estrutura e campos estáveis, não atualidade ou qualidade semântica. `project:status` resume o estado local e só audita deploy com `--audit`; divergência entre branch planejada e branch atual é informativa. Nenhum dos comandos concede aprovação técnica.
+- **Ferramentas planejadas:** task:check ainda não está disponível e permanece na HD-04C. `docs:check`, `project:status`, `check:quick`, `check:changed`, `deploy:audit` e `deploy:verify` já estão disponíveis.
 
 Registrar aqui apenas limitações reais e problemas com evidência; hipóteses de investigação ficam no plano de estudo ou tarefa correspondente.

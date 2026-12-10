@@ -23,3 +23,9 @@ Criar documentação específica de banco, API, rotas ou integrações somente q
 Registrar requisitos pretendidos separadamente de funcionalidades comprovadas. Não afirmar existência de classes, rotas, testes ou comandos ainda não implementados. Não transformar plano de estudo em changelog. Não salvar secrets, dados pessoais reais ou logs sensíveis.
 
 PROJECT_STATE permanece curto e é atualizado ao concluir tarefa relevante. ROADMAP guarda etapas, Git guarda histórico. O relatório lista documentos afetados ou justifica ausência de impacto; revisão do Host verifica conteúdo, não apenas presença de arquivos.
+
+## Estado estruturado e verificação
+
+PROJECT_STATE preserva o resumo humano e inclui um único bloco delimitado por `<!-- project-state:start -->` e `<!-- project-state:end -->`, com pares `campo=valor`. Campos obrigatórios: `current_stage`, `status`, `base_branch` e `manual_validation`. `work_branch` e `last_reviewed_implementation_sha` são opcionais quando não aplicáveis ou ainda indisponíveis. Estados seguem a metodologia Host-Driven; `manual_validation` aceita `PENDING`, `NOT_APPLICABLE`, `APPROVED_BY_USER` ou `FAILED`. Não registrar o SHA do próprio commit antes de ele existir.
+
+`composer docs:check` valida existência, arquivo regular não vazio, confinamento e consistência sintática desses campos. Ele não interpreta linguagem natural nem prova coerência semântica. `composer project:status` reutiliza o mesmo estado para consulta somente leitura e não marca etapas como aprovadas. Projetos derivados mantêm identidade, roadmap e estado próprios, sem herdar fatos do template.

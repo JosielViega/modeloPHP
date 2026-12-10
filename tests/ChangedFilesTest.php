@@ -152,13 +152,15 @@ final class ChangedFilesTest extends TestCase
 
     public function testWhitespaceDiagnosticDoesNotExposeChangedLineContents(): void
     {
-        $secret = 'PRIVATE_VALUE_DO_NOT_REPORT';
+        $secret = 'SENTINEL_PRIVATE:123: trailing whitespace.';
         $this->write('tracked.php', "<?php\n{$secret}  \n");
 
-        $diagnostic = implode("\n", $this->changes()->collect()['whitespaceErrors']);
+        $errors = $this->changes()->collect()['whitespaceErrors'];
+        $diagnostic = implode("\n", $errors);
 
         self::assertStringContainsString('tracked.php:2: trailing whitespace.', $diagnostic);
         self::assertStringNotContainsString($secret, $diagnostic);
+        self::assertCount(1, $errors);
     }
 
     public function testRejectsSymlinkWithoutReadingExternalSentinel(): void

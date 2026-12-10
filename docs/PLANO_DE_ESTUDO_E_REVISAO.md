@@ -168,7 +168,7 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 1. Rode `composer install` quando `vendor` não existir.
 2. Rode `composer setup` e confirme criação ou preservação de `.env`.
 3. Rode `composer port:status`, depois `composer serve`, e desenhe servidor PHP -> `public/` -> `index.php`.
-4. Rode `composer check` e identifique validate, lint e testes.
+4. Rode `composer docs:check`, `composer project:status` e `composer check`; diferencie estrutura documental, resumo somente leitura e gates de qualidade.
 5. Compare PHP local, requisito do projeto e PHP 8.2 do CI.
 
 **Entregáveis:** matriz “requisito/local/CI/resultado”, saída de `composer check` e explicação do lockfile.
@@ -339,12 +339,15 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 | `HostgatorMirrorBuilderTest` | Builder | mirror e ausência de proibidos/dev packages | cópia/execução na HostGator |
 | `ChangedFilesTest` | Seleção Git | união de base, staged, unstaged, novos, removidos e renomes | testes afetados semanticamente |
 | `PhpLinterTest` | Lint | sintaxe PHP compartilhada e exclusão de não PHP/removidos | comportamento da aplicação |
+| `SubprocessTest` | Subprocessos | captura volumosa de STDOUT/STDERR e exit code | segurança semântica do comando chamado |
+| `DocumentationGuardTest` | Documentação | arquivos essenciais, confinamento e estado estruturado | coerência semântica do conteúdo |
+| `ProjectStatusTest` | Estado técnico | Git limpo/sujo/detached, resumo somente leitura e auditoria opcional | aprovação técnica ou sincronização remota |
 
 **Limites:** não há navegador E2E, MySQL de teste, aplicação completa via HTTP nem testes específicos de controllers, health, Database, ErrorHandler, Logger, Session, View ou comandos CLI completos.
 
 **Classificação atual:** a suíte é majoritariamente unitária/de componente; `PortTest` integra com socket local e os testes de setup/registry/builder integram filesystem e artefato. Os testes do manifesto funcionam como contrato do pacote. Não há E2E de navegador.
 
-**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; compare `check:changed`, `check:quick` e `check`; rode os testes focados indicados pelo Host; proponha o próximo teste pelo maior risco.
+**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; compare `check:changed`, `check:quick`, `docs:check`, `project:status` e `check`; rode os testes focados indicados pelo Host; proponha o próximo teste pelo maior risco.
 
 **Entregável:** matriz risco/teste/lacuna/proposta.
 

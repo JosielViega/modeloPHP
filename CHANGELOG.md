@@ -14,6 +14,7 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - Correções HD-03.1: fingerprint do arquivo real do manifesto durante o build, caminhos de inventário canônicos sem normalização ambígua e retirada segura de `ready` antes da inspeção recursiva do mirror.
 - HD-04A: `check:changed`, `check:quick`, lint completo orientado pela classificação do deploy e inventário com detecção de duplicatas em conjunto indexado.
 - HD-04A.1: inspeção textual segura de arquivos novos, diagnósticos de whitespace compactos, confinamento de caminhos e captura de subprocessos sem bloqueio entre STDOUT/STDERR.
+- HD-04B: `docs:check`, estado Markdown estruturado, `project:status` somente leitura com auditoria opcional e correção residual da sanitização de `git diff --check`.
 
 - Guia permanente `docs/PLANO_DE_ESTUDO_E_REVISAO.md` para estudo ativo, revisão por fluxo e evolução segura do modelo.
 - Atalho no README para iniciar o estudo estruturado do projeto.

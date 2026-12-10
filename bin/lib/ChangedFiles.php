@@ -160,19 +160,34 @@ final class ChangedFiles
     {
         $result = $this->git($arguments, [0, 1, 2]);
         $errors = [];
+        $unexpectedOutput = false;
+        $skipContentLine = false;
         foreach (preg_split('/\R/', $result['stdout']) ?: [] as $line) {
+            if ($skipContentLine) {
+                $skipContentLine = false;
+                continue;
+            }
+            if ($line === '') {
+                continue;
+            }
             if (preg_match('/^(.+):([0-9]+): (.+)$/', trim($line), $matches) !== 1) {
+                $unexpectedOutput = true;
                 continue;
             }
             $category = $this->whitespaceCategory($matches[3]);
+            if ($category === null) {
+                $unexpectedOutput = true;
+                continue;
+            }
             $errors[] = $matches[1] . ':' . $matches[2] . ': ' . $category . '.';
+            $skipContentLine = $category !== 'new blank line at EOF';
         }
 
-        if ($result['exitCode'] === 0) {
+        if ($result['exitCode'] === 0 && !$unexpectedOutput) {
             return $errors;
         }
 
-        if ($errors !== [] && !preg_match('/(^|\R)\s*(fatal|error):/i', $result['stderr'])) {
+        if ($errors !== [] && !$unexpectedOutput && !preg_match('/(^|\R)\s*(fatal|error):/i', $result['stderr'])) {
             return $errors;
         }
 
@@ -288,14 +303,14 @@ final class ChangedFiles
         return $path === $root || str_starts_with($path, $root . '/');
     }
 
-    private function whitespaceCategory(string $diagnostic): string
+    private function whitespaceCategory(string $diagnostic): ?string
     {
         $diagnostic = strtolower(trim($diagnostic, " \t."));
         return match (true) {
             str_contains($diagnostic, 'trailing whitespace') => 'trailing whitespace',
             str_contains($diagnostic, 'space before tab') => 'space before tab in indent',
             str_contains($diagnostic, 'blank line at eof') => 'new blank line at EOF',
-            default => 'whitespace error',
+            default => null,
         };
     }
 
