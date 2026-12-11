@@ -2,36 +2,45 @@
 
 declare(strict_types=1);
 
+use TemplateTools\DeployCoverageGuard;
+use TemplateTools\HostgatorPackagePaths;
+use TemplateTools\PhpLinter;
+
+require __DIR__ . '/lib/DeployCoverageGuard.php';
+require __DIR__ . '/lib/HostgatorPackagePaths.php';
+require __DIR__ . '/lib/PhpLinter.php';
+
 $root = dirname(__DIR__);
-$directories = ['app', 'bin', 'bootstrap', 'config', 'public', 'resources', 'routes', 'tests'];
-$failed = false;
-$count = 0;
 
-foreach ($directories as $directory) {
-    $path = $root . DIRECTORY_SEPARATOR . $directory;
-    if (!is_dir($path)) {
-        continue;
+try {
+    $manifestPath = (new HostgatorPackagePaths($root))->manifestFile();
+    $manifestRelative = 'deploy/hostgator/config/deploy.php';
+    $linter = new PhpLinter($root);
+    $manifestLint = $linter->lint([$manifestRelative]);
+    if ($manifestLint['errors'] !== []) {
+        throw new RuntimeException(implode(PHP_EOL, $manifestLint['errors']));
     }
 
-    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path));
-    foreach ($iterator as $file) {
-        if (!$file->isFile() || $file->getExtension() !== 'php') {
-            continue;
-        }
-
-        ++$count;
-        $command = escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($file->getPathname());
-        exec($command, $output, $exitCode);
-        if ($exitCode !== 0) {
-            $failed = true;
-            fwrite(STDERR, implode(PHP_EOL, $output) . PHP_EOL);
-        }
-        $output = [];
+    $manifest = require $manifestPath;
+    if (!is_array($manifest)) {
+        throw new RuntimeException('Deployment manifest must return an array.');
     }
-}
+    $audit = (new DeployCoverageGuard($root, $manifest))->audit();
+    if (!DeployCoverageGuard::passed($audit)) {
+        throw new RuntimeException(rtrim(DeployCoverageGuard::format($audit)));
+    }
 
-if ($failed) {
+    $result = $linter->lint($audit['lintPaths']);
+    if ($result['errors'] !== []) {
+        fwrite(STDERR, 'PHP LINT FAILED' . PHP_EOL . PHP_EOL);
+        foreach ($result['errors'] as $error) {
+            fwrite(STDERR, '- ' . $error . PHP_EOL);
+        }
+        exit(1);
+    }
+
+    fwrite(STDOUT, "PHP syntax valid in {$result['count']} classified project files." . PHP_EOL);
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'PHP LINT FAILED' . PHP_EOL . PHP_EOL . $exception->getMessage() . PHP_EOL);
     exit(1);
 }
-
-fwrite(STDOUT, "PHP syntax valid in {$count} project files." . PHP_EOL);

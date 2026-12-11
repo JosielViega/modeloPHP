@@ -8,8 +8,10 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TemplateTools\DeployCoverageGuard;
+use TemplateTools\Subprocess;
 
 require_once dirname(__DIR__) . '/bin/lib/DeployCoverageGuard.php';
+require_once dirname(__DIR__) . '/bin/lib/Subprocess.php';
 
 final class DeployCoverageGuardTest extends TestCase
 {
@@ -51,6 +53,73 @@ final class DeployCoverageGuardTest extends TestCase
         self::assertTrue(DeployCoverageGuard::passed($result));
         self::assertSame(1, $result['productionFiles']);
         self::assertSame(['app/index.php'], $result['productionPaths']);
+        self::assertContains('app/index.php', $result['lintPaths']);
+    }
+
+    public function testAcceptsLegitimateNonCanonicalRootRepresentation(): void
+    {
+        $rootAlias = $this->root . '/app/..';
+        $result = (new DeployCoverageGuard($rootAlias, $this->manifest))->audit();
+
+        self::assertTrue(DeployCoverageGuard::passed($result));
+        self::assertSame(['app/index.php'], $result['productionPaths']);
+    }
+
+    public function testRejectsExternalInternalAndCyclicDirectoryRedirects(): void
+    {
+        $external = sys_get_temp_dir() . '/modelo-php-audit-external-' . bin2hex(random_bytes(6));
+        mkdir($external);
+        file_put_contents($external . '/sentinel.txt', 'keep');
+        try {
+            foreach ([
+                'external-link' => $external,
+                'internal-link' => $this->root . '/app',
+                'cycle-link' => $this->root,
+            ] as $name => $target) {
+                $link = $this->root . '/' . $name;
+                if (!$this->createDirectoryRedirect($link, $target)) {
+                    $this->removeDirectoryRedirect($link);
+                    self::markTestSkipped('Directory redirects are not available in this environment.');
+                }
+                try {
+                    $result = $this->audit();
+                    self::assertFalse(DeployCoverageGuard::passed($result));
+                    self::assertStringContainsString($name, implode('\n', $result['violations']));
+                    self::assertFileExists($external . '/sentinel.txt');
+                } finally {
+                    $this->removeDirectoryRedirect($link);
+                }
+            }
+            self::assertSame('keep', file_get_contents($external . '/sentinel.txt'));
+        } finally {
+            @unlink($external . '/sentinel.txt');
+            @rmdir($external);
+        }
+    }
+
+    public function testPrunesExcludedDirectoryWithoutFollowingRedirectInsideIt(): void
+    {
+        $external = sys_get_temp_dir() . '/modelo-php-pruned-' . bin2hex(random_bytes(6));
+        mkdir($external);
+        file_put_contents($external . '/sentinel.txt', 'keep');
+        mkdir($this->root . '/vendor');
+        $link = $this->root . '/vendor/redirected';
+        if (!$this->createDirectoryRedirect($link, $external)) {
+            @rmdir($this->root . '/vendor');
+            @unlink($external . '/sentinel.txt');
+            @rmdir($external);
+            self::markTestSkipped('Directory redirects are not available in this environment.');
+        }
+
+        try {
+            self::assertTrue(DeployCoverageGuard::passed($this->audit()));
+            self::assertSame('keep', file_get_contents($external . '/sentinel.txt'));
+        } finally {
+            $this->removeDirectoryRedirect($link);
+            @rmdir($this->root . '/vendor');
+            @unlink($external . '/sentinel.txt');
+            @rmdir($external);
+        }
     }
 
     public function testDevelopmentOverrideInsideProductionDirectoryChangesEffectiveInventory(): void
@@ -130,6 +199,22 @@ final class DeployCoverageGuardTest extends TestCase
         $result = $this->audit();
         self::assertTrue(DeployCoverageGuard::passed($result));
         self::assertSame(2, $result['productionFiles']);
+    }
+
+    public function testLintInventoryIncludesNewClassifiedDevelopmentAreaAndExcludesGeneratedFiles(): void
+    {
+        $this->write('tools/check.php', '<?php');
+        $this->write('vendor/package/generated.php', '<?php invalid');
+        $this->manifest['classifications']['development'][] = 'tools/';
+
+        $result = $this->audit();
+        self::assertTrue(DeployCoverageGuard::passed($result));
+        self::assertContains('tools/check.php', $result['lintPaths']);
+        self::assertNotContains('vendor/package/generated.php', $result['lintPaths']);
+        self::assertSame($result['lintPaths'], array_values(array_unique($result['lintPaths'])));
+        $sorted = $result['lintPaths'];
+        sort($sorted, SORT_STRING);
+        self::assertSame($sorted, $result['lintPaths']);
     }
 
     public function testReportsNewUnclassifiedDirectoryContents(): void
@@ -241,6 +326,26 @@ final class DeployCoverageGuardTest extends TestCase
         self::assertStringContainsString('linked.php', implode('\n', $result['violations']));
     }
 
+    public function testRejectsSpecialFilesystemEntryWithoutReadingIt(): void
+    {
+        if (!function_exists('posix_mkfifo')) {
+            self::markTestSkipped('FIFO fixtures are not supported on this platform.');
+        }
+        $fifo = $this->root . '/unexpected.pipe';
+        if (!posix_mkfifo($fifo, 0600)) {
+            self::markTestSkipped('The temporary filesystem could not create a FIFO fixture.');
+        }
+
+        try {
+            $result = $this->audit();
+            self::assertFalse(DeployCoverageGuard::passed($result));
+            self::assertStringContainsString('Special filesystem entry', implode('\n', $result['violations']));
+            self::assertStringContainsString('unexpected.pipe', implode('\n', $result['violations']));
+        } finally {
+            @unlink($fifo);
+        }
+    }
+
     public function testRejectsMissingRequiredProductionPath(): void
     {
         $this->manifest['required_production'][] = 'app/missing.php';
@@ -309,6 +414,30 @@ final class DeployCoverageGuardTest extends TestCase
     private function audit(): array
     {
         return (new DeployCoverageGuard($this->root, $this->manifest))->audit();
+    }
+
+    private function createDirectoryRedirect(string $link, string $target): bool
+    {
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            return @symlink($target, $link);
+        }
+
+        $result = Subprocess::run([
+            'powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+            '& { param($link, $target) New-Item -ItemType Junction -Path $link -Target $target -ErrorAction Stop | Out-Null }',
+            $link, $target,
+        ], $this->root);
+
+        return $result['exitCode'] === 0 && is_dir($link);
+    }
+
+    private function removeDirectoryRedirect(string $link): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\' && is_dir($link)) {
+            @rmdir($link);
+        } elseif (is_link($link)) {
+            @unlink($link);
+        }
     }
 
     private function write(string $relativePath, string $contents = '<?php'): void

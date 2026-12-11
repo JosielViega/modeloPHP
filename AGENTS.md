@@ -19,6 +19,8 @@ Este repositório usa Host-Driven Development. O usuário é dono do produto e a
 - Depois de duas abordagens substancialmente diferentes sem progresso, interrompa o ciclo e entregue BLOCKED com evidências. Correções simples e testes focados não são contados mecanicamente como tentativas.
 
 ## Testes
+- Durante a implementação, use `composer check:changed` para alterações locais e `composer check:quick` para validação direcionada mais auditoria; eles não escolhem testes afetados nem substituem os testes focados definidos pelo Host.
+- No fechamento, preserve `composer check` e os gates finais do Context Pack. Arquivos ignorados não entram em `check:changed`; `deploy:audit` continua cobrindo o filesystem relevante.
 - Execute testes focados durante a implementação e a validação final indicada pelo Host; não repita suites completas sem necessidade.
 - Unitários, integração, HTTP/API, lint, builds e testes de código nativo são permitidos.
 - Automação de interface somente no navegador, quando necessária e delimitada. Não use controle remoto do desktop, mouse/teclado do sistema, automação de aplicativos nativos nem capturas de desktop.
@@ -28,6 +30,10 @@ Este repositório usa Host-Driven Development. O usuário é dono do produto e a
 
 ## Documentação e deploy
 - Atualize PROJECT_STATE e documentos realmente impactados no mesmo conjunto de mudanças. Consulte docs/workflow/DOCUMENTATION_POLICY.md se necessário.
+- Preserve o bloco estruturado de PROJECT_STATE e execute `composer docs:check` quando alterar documentação ou estado. O comando valida estrutura, não coerência semântica.
+- Use `composer project:status` como resumo somente leitura quando útil; `--audit` é explícito para evitar auditorias redundantes. O resumo não substitui revisão do Host.
+- Quando o Context Pack indicar um contrato JSON, execute `composer task:check -- --task=<caminho>` sem procurar ou escolher outro contrato. O resultado cobre apenas critérios objetivos; testes focados, gates finais e revisão do Host permanecem obrigatórios.
+- O contrato representa o escopo fornecido e revisado pelo Host. O Executor não amplia suas regras sem autorização; `task:check` não comprova correspondência com a autorização original e não funciona como sandbox de segurança.
 - Atualize CODEBASE_MAP apenas quando mudarem pontos de entrada, módulos ou localização de testes. Atualize o plano de estudo quando mudar a estrutura conceitual; não o transforme em changelog.
 - Toda alteração que crie ou mova arquivo de runtime, asset, migration, script de cron/CLI de produção ou artefato gerado deve verificar a classificação do deploy e a presença real no mirror.
 - Preserve allowlist e proteções. Não inclua bin/ inteiro para resolver um script operacional; não copie .env, .htaccess do servidor, uploads, logs, cache, testes ou secrets.

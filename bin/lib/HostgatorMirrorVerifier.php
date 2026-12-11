@@ -86,10 +86,7 @@ final class HostgatorMirrorVerifier
         $inventory = [];
         foreach ($productionPaths as $relative) {
             $relative = $this->normalizeRelative((string) $relative);
-            $path = $this->paths->root() . '/' . $relative;
-            if (is_link($path) || !is_file($path)) {
-                throw new RuntimeException('Production source file is unavailable or unsafe: ' . $relative);
-            }
+            $path = $this->paths->sourceFile($relative);
             $inventory[] = $this->fileRecord($path, $relative, 'application');
         }
         usort($inventory, static fn (array $a, array $b): int => strcmp($a['path'], $b['path']));

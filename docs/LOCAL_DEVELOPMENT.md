@@ -2,6 +2,40 @@
 
 > Cada projeto deve utilizar uma porta local própria.
 
+## Validação durante a implementação
+
+Use `composer check:changed` para validar whitespace e sintaxe PHP somente nas mudanças staged, unstaged e não versionadas não ignoradas. Uma base explícita inclui também commits posteriores:
+
+```bash
+composer check:changed
+composer check:changed -- --base=<commit>
+composer check:quick
+```
+
+`check:quick` executa Composer validate, `check:changed` e `deploy:audit`; não roda PHPUnit completo nem gera o mirror. O Host continua definindo testes focados. A seleção staged identifica caminhos alterados, enquanto o lint direcionado valida o conteúdo atual desses caminhos no working tree, não o blob isolado do índice. Arquivos binários novos permanecem selecionados, mas não passam pela leitura textual de whitespace; links simbólicos, arquivos especiais e caminhos fora da raiz segura são rejeitados. Antes de concluir uma tarefa, execute os gates completos solicitados, normalmente incluindo `composer check`. Arquivos ignorados não entram na seleção Git, mas continuam sujeitos à auditoria completa do deploy quando relevantes.
+
+## Documentação e resumo técnico
+
+```bash
+composer docs:check
+composer project:status
+composer project:status -- --audit
+```
+
+`docs:check` valida somente estrutura, arquivos obrigatórios e campos estáveis de PROJECT_STATE; conteúdo semanticamente atual continua sujeito à revisão do Host. `project:status` é somente leitura e resume identidade, Git, PHP/Composer e estado documentado. Sem `--audit`, ele informa explicitamente que a auditoria não foi executada; com a opção, reutiliza o guard de deploy sem gerar mirror, instalar dependências ou executar verificação do pacote. Projetos derivados devem substituir identidade e estado pelos dados do próprio produto.
+
+Quando a tarefa fornecer um contrato explícito:
+
+```bash
+composer task:check -- --task=docs/workflow/tasks/HD-04C.json
+```
+
+O comando une mudanças commitadas desde a base, staged, unstaged, novos arquivos não ignorados, exclusões e ambos os lados de renomes. Ele é somente leitura, não executa PHPUnit nem comandos arbitrários e marca validações opcionais não solicitadas como `NOT RUN`. Arquivos ignorados pelo Git não são comprovados pelo escopo.
+
+O contrato é uma representação versionada do escopo fornecido e revisado pelo Host. Não amplie suas regras sem autorização. `task:check` valida o arquivo recebido, mas não prova que ele corresponde à autorização original e não constitui um sandbox de segurança. Checks interrompidos aparecem como `FAILED`; critérios dependentes sem evidência aprovada aparecem como `NOT RUN`.
+
+A CI usa PHP 8.2/Composer 2 em Windows e Linux. Ela executa `deploy:hostgator` uma vez por ambiente, depois `deploy:verify` de forma independente, e apenas exercita os entrypoints econômicos `check:changed` e `project:status` sem repetir a suíte ou a auditoria completa.
+
 ## Configuração automática
 
 Depois de `composer install`, execute:

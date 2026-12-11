@@ -7,9 +7,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
-    runs-on: ubuntu-latest
+    name: PHP 8.2 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,10 +31,33 @@ jobs:
         with:
           php-version: '8.2'
           coverage: none
+          extensions: pdo, pdo_mysql
           tools: composer:v2
 
+      - name: Locate Composer download cache
+        id: composer-cache
+        shell: bash
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Composer download cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
       - name: Install dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: composer install --no-interaction --prefer-dist --no-progress --no-ansi
+
+      - name: Exercise targeted validation entrypoint
+        run: composer check:changed
 
       - name: Run checks and validate HostGator mirror
         run: composer deploy:hostgator
+
+      - name: Verify HostGator mirror independently
+        run: composer deploy:verify
+
+      - name: Exercise project status entrypoint
+        run: composer project:status

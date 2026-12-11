@@ -12,6 +12,12 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 - Correções HD-02.1: auditoria e mirror usam o mesmo inventário efetivo de produção, overlaps não são ocultados pelo pruning e toda tentativa de deploy invalida o pacote anterior antes dos gates.
 - HD-03: confinamento canônico dos caminhos do pacote, inventários de origem/mirror com SHA-256, metadados versionados e verificação independente somente leitura por `composer deploy:verify`.
 - Correções HD-03.1: fingerprint do arquivo real do manifesto durante o build, caminhos de inventário canônicos sem normalização ambígua e retirada segura de `ready` antes da inspeção recursiva do mirror.
+- HD-04A: `check:changed`, `check:quick`, lint completo orientado pela classificação do deploy e inventário com detecção de duplicatas em conjunto indexado.
+- HD-04A.1: inspeção textual segura de arquivos novos, diagnósticos de whitespace compactos, confinamento de caminhos e captura de subprocessos sem bloqueio entre STDOUT/STDERR.
+- HD-04B: `docs:check`, estado Markdown estruturado, `project:status` somente leitura com auditoria opcional e correção residual da sanitização de `git diff --check`.
+- HD-04C: contrato JSON versionado, `task:check` somente leitura para branch/base/escopo/critérios/checks opcionais e endurecimentos residuais de estado, raiz Git e `composer.json`.
+- HD-05: matriz CI PHP 8.2 em Windows/Linux, verifier independente, execução econômica, estados fail-closed do contrato e proteção de entradas especiais/junctions no deploy.
+- HD-05.1: confinamento canônico ancorado na raiz real para descoberta, hash e cópia das origens, sem falsos positivos causados por aliases legítimos no Windows.
 
 - Guia permanente `docs/PLANO_DE_ESTUDO_E_REVISAO.md` para estudo ativo, revisão por fluxo e evolução segura do modelo.
 - Atalho no README para iniciar o estudo estruturado do projeto.

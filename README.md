@@ -72,6 +72,12 @@ Acesse o endereço mostrado pelo comando. O servidor embutido é apenas uma conv
 ```bash
 composer test
 composer lint
+composer check:changed
+composer check:quick
+composer docs:check
+composer project:status
+composer project:status -- --audit
+composer task:check -- --task=docs/workflow/tasks/HD-04C.json
 composer check
 composer deploy:audit
 composer deploy:verify
@@ -81,7 +87,15 @@ composer port:release
 
 `port:status` mostra somente a reserva e configuração do projeto atual. `port:release` libera somente sua reserva, sem alterar `.env` ou processos.
 
-`composer check` executa `composer validate --strict`, valida a sintaxe dos arquivos PHP próprios, roda os testes e audita a cobertura do deploy. `composer deploy:audit` também pode ser executado isoladamente: ele falha quando encontra arquivo sem classificação, conflito ou violação de segurança. Para migrations SQL:
+`composer check:changed` valida whitespace e executa lint apenas nos arquivos PHP alterados existentes; use `composer check:changed -- --base=<commit>` para incluir commits desde uma referência. A seleção une mudanças commitadas desde a base explícita, staged, unstaged e arquivos novos não ignorados, sem tentar escolher testes afetados. O lint sempre lê o conteúdo atual e seguro do working tree: a camada staged seleciona o caminho, mas não faz lint do blob isolado do índice. Arquivos binários novos continuam na seleção, porém são excluídos da inspeção textual de whitespace pelo mesmo indício econômico de byte NUL usado pelo Git. `composer check:quick` compõe Composer validate, check:changed e deploy:audit para ciclos rápidos.
+
+Esses comandos são direcionados: arquivos ignorados pelo Git não entram em `check:changed`, e nenhum deles substitui os testes focados definidos pelo Host nem o fechamento com `composer check`. O check completo valida Composer, executa lint em todo PHP próprio classificado como production/development, roda PHPUnit e audita o deploy. `composer deploy:audit` também pode ser executado isoladamente e cobre o filesystem relevante, inclusive itens ignorados. Para migrations SQL:
+
+`composer docs:check` verifica a presença, conteúdo mínimo, confinamento e campos estruturados dos documentos essenciais; ele integra `composer check`, mas não avalia coerência semântica. `composer project:status` apresenta identidade, Git, ambiente e estado documentado sem modificar o projeto; a auditoria de deploy só é executada com `--audit`. O resumo não concede aprovação técnica.
+
+`composer task:check -- --task=<contrato.json>` valida um contrato JSON explícito: branch, commit-base ancestral, mudanças Git, escopo, arquivos/alterações obrigatórios e checks opcionais. O contrato versionado representa o escopo fornecido e revisado pelo Host; o Executor não deve ampliá-lo sem autorização. O comando não prova que o arquivo corresponde à autorização original, não é um sandbox, não procura tarefas automaticamente, não executa comandos, não escolhe testes e não substitui a revisão semântica do Host.
+
+A CI valida push e pull request em `ubuntu-latest` e `windows-latest`, ambos com PHP 8.2 e Composer 2. Cada ambiente exercita `check:changed` e `project:status`, executa uma única vez o gate completo por `deploy:hostgator` e confirma o mirror de modo independente com `deploy:verify`. Downloads do Composer podem ser reutilizados por sistema e lockfile; mirror, `.env`, credenciais e metadados `ready` nunca entram no cache.
 
 ```bash
 composer migrate

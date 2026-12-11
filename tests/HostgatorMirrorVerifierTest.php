@@ -8,8 +8,10 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use TemplateTools\HostgatorMirrorBuilder;
 use TemplateTools\HostgatorMirrorVerifier;
+use TemplateTools\Subprocess;
 
 require_once dirname(__DIR__) . '/bin/lib/HostgatorMirrorBuilder.php';
+require_once dirname(__DIR__) . '/bin/lib/Subprocess.php';
 
 final class HostgatorMirrorVerifierTest extends TestCase
 {
@@ -375,6 +377,36 @@ PHP);
         }
     }
 
+    public function testSourceInventoryRejectsRedirectedAncestorWithoutReadingExternalFile(): void
+    {
+        $external = sys_get_temp_dir() . '/modelo-php-source-external-' . bin2hex(random_bytes(6));
+        mkdir($external);
+        file_put_contents($external . '/index.php', 'external-production-content');
+        file_put_contents($external . '/sentinel.txt', 'keep');
+        @unlink($this->root . '/app/.keep');
+        @rmdir($this->root . '/app');
+        $link = $this->root . '/app';
+        if (!$this->createDirectoryRedirect($link, $external)) {
+            $this->removeDirectoryRedirect($link);
+            $this->removeTree($external);
+            self::markTestSkipped('Directory redirects are not available in this environment.');
+        }
+
+        try {
+            try {
+                (new HostgatorMirrorVerifier($this->root, $this->manifest))->sourceInventory(['app/index.php']);
+                self::fail('A production source behind a redirected ancestor must be rejected.');
+            } catch (RuntimeException $exception) {
+                self::assertMatchesRegularExpression('/redirected|confinement/', strtolower($exception->getMessage()));
+            }
+            self::assertSame('external-production-content', file_get_contents($external . '/index.php'));
+            self::assertSame('keep', file_get_contents($external . '/sentinel.txt'));
+        } finally {
+            $this->removeDirectoryRedirect($link);
+            $this->removeTree($external);
+        }
+    }
+
     private function build(): void
     {
         (new HostgatorMirrorBuilder($this->root, $this->manifest, $this->root . '/composer.phar'))->build();
@@ -402,6 +434,30 @@ PHP);
             mkdir(dirname($path), 0777, true);
         }
         file_put_contents($path, $contents);
+    }
+
+    private function createDirectoryRedirect(string $link, string $target): bool
+    {
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            return @symlink($target, $link);
+        }
+
+        $result = Subprocess::run([
+            'powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+            '& { param($link, $target) New-Item -ItemType Junction -Path $link -Target $target -ErrorAction Stop | Out-Null }',
+            $link, $target,
+        ], $this->root);
+
+        return $result['exitCode'] === 0 && is_dir($link);
+    }
+
+    private function removeDirectoryRedirect(string $link): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\' && is_dir($link)) {
+            @rmdir($link);
+        } elseif (is_link($link)) {
+            @unlink($link);
+        }
     }
 
     private function writeFakeComposer(): void

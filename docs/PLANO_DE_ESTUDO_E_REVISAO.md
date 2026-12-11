@@ -168,7 +168,7 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 1. Rode `composer install` quando `vendor` não existir.
 2. Rode `composer setup` e confirme criação ou preservação de `.env`.
 3. Rode `composer port:status`, depois `composer serve`, e desenhe servidor PHP -> `public/` -> `index.php`.
-4. Rode `composer check` e identifique validate, lint e testes.
+4. Rode `composer docs:check`, `composer project:status` e `composer check`; diferencie estrutura documental, resumo somente leitura e gates de qualidade.
 5. Compare PHP local, requisito do projeto e PHP 8.2 do CI.
 
 **Entregáveis:** matriz “requisito/local/CI/resultado”, saída de `composer check` e explicação do lockfile.
@@ -337,12 +337,19 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 | `DeployCoverageGuardTest` | Guard de deploy | inventário, categorias, conflitos, paths, required production e omissões | necessidade semântica inferida ou servidor remoto |
 | `HostgatorDeployManifestTest` | Manifesto | allowlist e proteções | servidor remoto |
 | `HostgatorMirrorBuilderTest` | Builder | mirror e ausência de proibidos/dev packages | cópia/execução na HostGator |
+| `ChangedFilesTest` | Seleção Git | união de base, staged, unstaged, novos, removidos e renomes | testes afetados semanticamente |
+| `PhpLinterTest` | Lint | sintaxe PHP compartilhada e exclusão de não PHP/removidos | comportamento da aplicação |
+| `SubprocessTest` | Subprocessos | captura volumosa de STDOUT/STDERR e exit code | segurança semântica do comando chamado |
+| `DocumentationGuardTest` | Documentação | arquivos essenciais, confinamento e estado estruturado | coerência semântica do conteúdo |
+| `ProjectStatusTest` | Estado técnico | Git limpo/sujo/detached, resumo somente leitura e auditoria opcional | aprovação técnica ou sincronização remota |
+| `TaskContractTest` | Contrato de tarefa | schema, tipos, caminhos, confinamento e combinações | interpretação semântica do Context Pack |
+| `TaskCheckerTest` | Critérios objetivos | branch/base, união Git, escopo, obrigatórios e checks opcionais | suficiência dos testes, CI ou aprovação |
 
 **Limites:** não há navegador E2E, MySQL de teste, aplicação completa via HTTP nem testes específicos de controllers, health, Database, ErrorHandler, Logger, Session, View ou comandos CLI completos.
 
 **Classificação atual:** a suíte é majoritariamente unitária/de componente; `PortTest` integra com socket local e os testes de setup/registry/builder integram filesystem e artefato. Os testes do manifesto funcionam como contrato do pacote. Não há E2E de navegador.
 
-**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; rode `test`, `lint` e `check`; proponha o próximo teste pelo maior risco.
+**Exercícios:** associe cada teste a uma regressão; marque cobertura por etapa dos fluxos; compare `check:changed`, `check:quick`, `docs:check`, `project:status`, `task:check` e `check`; rode os testes focados indicados pelo Host; proponha o próximo teste pelo maior risco.
 
 **Entregável:** matriz risco/teste/lacuna/proposta.
 
@@ -356,15 +363,18 @@ Esta é a seção central. As fases são cumulativas: leitura sem explicação e
 
 ```text
 push ou pull request
-  -> Ubuntu + PHP 8.2 + Composer 2
+  -> matriz Ubuntu/Windows + PHP 8.2 + Composer 2
   -> composer install
+  -> composer check:changed
   -> composer deploy:hostgator
      -> composer check
         -> composer deploy:audit
      -> build-hostgator-mirror.php
+  -> composer deploy:verify
+  -> composer project:status
 ```
 
-**Investigue:** eventos push/pull request; checkout; runner Ubuntu; setup de PHP 8.2; Composer 2; install reproduzível; diferença entre CI e máquina local; e o fato de `deploy:hostgator` chamar `check` antes de validar o mirror.
+**Investigue:** eventos push/pull request; cancelamento isolado por branch/PR; runners Ubuntu e Windows; setup de PHP 8.2; Composer 2; cache de downloads por SO/lockfile; install reproduzível; diferença entre CI e máquina local; `deploy:hostgator` como gate completo único; e a verificação independente posterior do mirror.
 
 **Exercícios:**
 
@@ -581,7 +591,7 @@ Estes itens não são bugs confirmados; são limites e decisões reais a investi
 
 ### Operação local
 
-- Validar macOS se entrar no suporte; CI atual cobre Linux e uso local conhecido cobre Windows.
+- Validar macOS se entrar no suporte; CI atual cobre Windows e Linux.
 - Avaliar recuperação de escrita interrompida sem aceitar JSON corrompido.
 - Não confundir liberar reserva com encerrar servidor.
 - Não tratar porta offline como livre se reservada por outro clone.
