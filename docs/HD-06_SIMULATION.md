@@ -45,4 +45,10 @@ O mirror continha controller, repository, view, migration, `bin/task-summary.php
 
 ## Limitações
 
-A simulação não publicou o derivado, não executou CI própria, não acessou HostGator e não homologa produção. Os skips decorreram de links/FIFO indisponíveis no Windows da execução elevada e já possuem cobertura condicionada no template. O teste prova o fluxo local sobre o SHA indicado; não concede aprovação técnica nem substitui revisão do Host.
+A simulação não publicou o derivado, não executou CI própria, não acessou HostGator e não homologa produção. O relatório da execução local registra três skips de filesystem, sem identificação individual neste documento; a CI do template possui skips de plataforma documentados separadamente. O teste prova o fluxo local sobre o SHA indicado; não concede aprovação técnica nem substitui revisão do Host.
+
+## Alcance da revisão do Host
+
+O Host conferiu o relatório e a CI do template no SHA 9b94a2a5fea360041082aeb31392af394b553671, mas não reexecutou TaskDemo, cuja fixture foi removida. Os resultados locais do derivado são evidências reportadas pelo Executor, não resultados da CI. O relatório não apresenta saídas específicas de APP_PORT/APP_URL, repetição do setup preservando variáveis, reaplicação da migration, POST com CSRF inválido, nem a sequência de execução de check:changed/check:quick na fixture. Esses detalhes ficam sem confirmação independente nesta simulação; não se atribui PASS adicional a esses cenários. A derivação por git archive não testa o botão Use this template.
+
+Benefícios observados no relato: diagnóstico objetivo de caminhos e códigos de saída em falhas de escopo, documentação, classificação e integridade; recuperação explícita do pacote. Benefício esperado, a medir em projetos reais: redução de leituras, testes repetidos e consumo do Codex. Não há percentual de economia medido.

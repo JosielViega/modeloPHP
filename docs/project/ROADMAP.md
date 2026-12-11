@@ -10,7 +10,7 @@
 | HD-04C | Critérios automatizáveis de tarefa: task:check, sem alegar validação semântica | APPROVED |
 | HD-05 | CI Windows/Linux, gates de deploy e política de execução econômica | APPROVED |
 | HD-05.1 | Confinamento canônico das origens em descoberta, hash e cópia | APPROVED |
-| HD-06 | Simulação de projeto derivado, atualização do plano de estudo, revisão e publicação | HOST_REVIEW — implementada, aguardando revisão |
+| HD-06 | Simulação de projeto derivado, atualização do plano de estudo, revisão e publicação | HOST_REVIEW — revisão técnica concluída, aguardando aprovação final |
 
 HD-02/03 são prioridade crítica. HD-04 não substitui composer check nem os gates completos exigidos. Novas instruções por módulo só são criadas quando justificadas. Medir economia por amostras, sem telemetria obrigatória.
 
