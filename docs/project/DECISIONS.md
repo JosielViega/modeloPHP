@@ -10,7 +10,10 @@ Host recomenda menor esforço adequado, modelo disponível, velocidade e sessão
 Automação visual restrita ao navegador quando necessária. Testes de código e builds permitidos. Interface nativa, dispositivos e homologação real pelo usuário com passos reproduzíveis.
 
 ## HD-ADR-004 — Deploy fail-closed
-Preservar allowlist e acrescentar classificação obrigatória, verificação de completude e integridade. Não resolver omissões copiando todos os arquivos. Implementação pendente (HD-02/03).
+Preservar allowlist e acrescentar classificação obrigatória, verificação de completude e integridade. Não resolver omissões copiando todos os arquivos. Implementada em HD-02/03 e validada na derivação HD-06 com classificação exata de script, falhas de integridade somente leitura e rebuild explícito.
 
 ## HD-ADR-005 — Documentação por responsabilidade
 Estado, mapa, requisitos, decisões e políticas separados; leitura sob demanda. Host pode realizar alterações puramente documentais quando autorizado. Evitar duplicação e arquivos de instrução gigantes. A estrutura será avaliada na simulação de projeto derivado.
+
+## HD-ADR-006 — Derivação com identidade e estado próprios
+Projetos derivados criam Git independente, trocam identidade e documentos de produto antes do baseline e isolam ambiente, porta, banco e artefatos. Contratos, branches, SHAs, roadmap e aprovações do template não são herdados como estado do produto. Decisão exercitada na HD-06.

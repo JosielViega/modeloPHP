@@ -757,3 +757,9 @@ O objetivo não é memorizar arquivos. É provar como o sistema funciona hoje, r
 Para entender como tarefas são planejadas, executadas e revisadas, consulte [DEVELOPMENT_WORKFLOW.md](workflow/DEVELOPMENT_WORKFLOW.md), [CONTEXT_POLICY.md](workflow/CONTEXT_POLICY.md), [TESTING_POLICY.md](workflow/TESTING_POLICY.md) e [CODEBASE_MAP.md](project/CODEBASE_MAP.md). O mapa é um índice de consulta, não uma lista obrigatória de leitura do Codex.
 
 Exercício: escolha uma alteração já publicada, compare o SHA-base com o SHA implementado, relacione arquivos, critérios, testes e CI, e registre o que ainda depende de homologação. Não use automação de desktop; siga um roteiro manual quando necessário. Confira [ROADMAP.md](project/ROADMAP.md) antes de estudar ferramentas planejadas: não as trate como implementadas.
+
+## Laboratório de derivação validado
+
+Depois de dominar o template, percorra [PROJECT_DERIVATION.md](PROJECT_DERIVATION.md) e tente explicar por que identidade, Git, ambiente, porta, banco, contrato, documentação e mirror precisam de limites independentes. Use [HD-06_SIMULATION.md](HD-06_SIMULATION.md) para comparar sua evidência com a TaskDemo.
+
+O exercício de domínio é derivar um produto mínimo em fixture descartável, criar baseline e branch de tarefa, implementar um fluxo Controller → Repository → View com migration, provar falhas seguras de escopo/documentação/deploy e recuperar o mirror apenas por rebuild explícito. A conclusão exige separar PASS objetivo, revisão do Host, CI do repositório e homologação de produção.

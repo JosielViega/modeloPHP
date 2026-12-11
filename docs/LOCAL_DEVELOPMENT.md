@@ -134,3 +134,9 @@ composer port:release
 ## Vários projetos
 
 Execute `composer setup` em cada cópia. Um projeto já registrado preserva sua porta enquanto ela não possui listener; se estiver ocupada, o setup seleciona e registra outra de forma conservadora. Apache permanece a referência para produção: o registro e `APP_PORT` não participam de decisões do deploy HostGator.
+
+## Simulações e projetos derivados
+
+Uma derivação real recebe sua própria reserva automaticamente porque usa outro caminho canônico. Em fixtures descartáveis, aponte `MODELOPHP_PORT_REGISTRY` para um arquivo temporário exclusivo antes de `composer setup`, evitando alterar o registro normal do usuário. Use `.env`, banco, credenciais e containers exclusivos e remova somente os recursos identificados da simulação ao terminar.
+
+Consulte [PROJECT_DERIVATION.md](PROJECT_DERIVATION.md) para o checklist completo.
