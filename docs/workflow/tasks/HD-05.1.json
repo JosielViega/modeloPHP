@@ -1,0 +1,35 @@
+{
+    "schema_version": 1,
+    "task_id": "HD-05.1",
+    "branch": "feat/hd-04-validation-tools",
+    "base_commit": "9d7c4bfb0351b69045badbb9defe8050ff107129",
+    "allowed_paths": [
+        "CHANGELOG.md",
+        "bin/lib/DeployCoverageGuard.php",
+        "bin/lib/HostgatorMirrorBuilder.php",
+        "bin/lib/HostgatorMirrorVerifier.php",
+        "bin/lib/HostgatorPackagePaths.php",
+        "deploy/hostgator/README.md",
+        "docs/project/KNOWN_ISSUES.md",
+        "docs/project/PROJECT_STATE.md",
+        "docs/project/ROADMAP.md",
+        "docs/workflow/tasks/HD-05.1.json",
+        "tests/DeployCoverageGuardTest.php",
+        "tests/HostgatorMirrorBuilderTest.php",
+        "tests/HostgatorMirrorVerifierTest.php"
+    ],
+    "required_changes": [
+        "docs/project/PROJECT_STATE.md"
+    ],
+    "required_files": [
+        "bin/lib/DeployCoverageGuard.php",
+        "bin/lib/HostgatorMirrorBuilder.php",
+        "bin/lib/HostgatorMirrorVerifier.php",
+        "bin/lib/HostgatorPackagePaths.php"
+    ],
+    "checks": {
+        "documentation": true,
+        "deploy_audit": true,
+        "deploy_verify": true
+    }
+}

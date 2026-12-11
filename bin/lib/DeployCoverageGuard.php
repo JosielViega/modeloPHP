@@ -263,20 +263,30 @@ final class DeployCoverageGuard
     /** @return list<string> */
     private function inventory(): array
     {
-        if (!is_dir($this->root) || is_link($this->root)) {
+        $canonicalRoot = realpath($this->root);
+        if ($canonicalRoot === false || !is_dir($canonicalRoot) || is_link($this->root)) {
             throw new RuntimeException('Deployment audit root must be a real directory.');
         }
+        $canonicalRoot = $this->filesystemPath($canonicalRoot);
 
         $files = [];
         $seen = [];
-        $this->scanDirectory(rtrim($this->root, '/\\'), '', $files, $seen);
+        $seenDirectories = [$this->comparisonPath($canonicalRoot) => true];
+        $this->scanDirectory($canonicalRoot, $canonicalRoot, '', $files, $seen, $seenDirectories);
         sort($files, SORT_STRING);
 
         return $files;
     }
 
-    /** @param list<string> $files @param array<string, true> $seen */
-    private function scanDirectory(string $directory, string $prefix, array &$files, array &$seen): void
+    /** @param list<string> $files @param array<string, true> $seen @param array<string, true> $seenDirectories */
+    private function scanDirectory(
+        string $root,
+        string $directory,
+        string $prefix,
+        array &$files,
+        array &$seen,
+        array &$seenDirectories,
+    ): void
     {
         $iterator = new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS);
         foreach ($iterator as $item) {
@@ -296,7 +306,19 @@ final class DeployCoverageGuard
                 if ($this->skipDirectory($relative)) {
                     continue;
                 }
-                $this->scanDirectory($item->getPathname(), $relative, $files, $seen);
+                $expected = $this->filesystemPath($directory . '/' . $name);
+                $canonical = $item->getRealPath();
+                $key = $canonical === false ? '' : $this->comparisonPath($canonical);
+                if ($canonical === false
+                    || !$this->sameFilesystemPath($canonical, $expected)
+                    || !$this->withinFilesystemRoot($canonical, $root)
+                    || isset($seenDirectories[$key])
+                ) {
+                    $this->inventoryViolations[] = 'Redirected directory is not allowed in audited sources: ' . $relative;
+                    continue;
+                }
+                $seenDirectories[$key] = true;
+                $this->scanDirectory($root, $expected, $relative, $files, $seen, $seenDirectories);
                 continue;
             }
 
@@ -312,6 +334,31 @@ final class DeployCoverageGuard
 
             $this->inventoryViolations[] = 'Special filesystem entry is not allowed in audited sources: ' . $relative;
         }
+    }
+
+    private function withinFilesystemRoot(string $path, string $root): bool
+    {
+        $path = $this->comparisonPath($path);
+        $root = rtrim($this->comparisonPath($root), '/');
+
+        return $path === $root || str_starts_with($path, $root . '/');
+    }
+
+    private function sameFilesystemPath(string $left, string $right): bool
+    {
+        return $this->comparisonPath($left) === $this->comparisonPath($right);
+    }
+
+    private function comparisonPath(string $path): string
+    {
+        $path = $this->filesystemPath($path);
+
+        return DIRECTORY_SEPARATOR === '\\' ? strtolower($path) : $path;
+    }
+
+    private function filesystemPath(string $path): string
+    {
+        return rtrim(str_replace('\\', '/', $path), '/');
     }
 
     private function ambiguousFilesystemName(string $name): bool

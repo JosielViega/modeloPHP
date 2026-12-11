@@ -8,7 +8,8 @@
 | HD-04A/04A.1 | Validações direcionadas: check:quick, check:changed, cobertura do lint, escala da auditoria e robustez de arquivos/subprocessos | HOST_REVIEW — confirmação técnica, sem aprovação final |
 | HD-04B | Documentação e estado técnico: docs:check, project:status | HOST_REVIEW — confirmação técnica, sem aprovação final |
 | HD-04C | Critérios automatizáveis de tarefa: task:check, sem alegar validação semântica | HOST_REVIEW — confirmação técnica, sem aprovação final |
-| HD-05 | CI Windows/Linux, gates de deploy e política de execução econômica | IMPLEMENTED — aguardando revisão do Host |
+| HD-05 | CI Windows/Linux, gates de deploy e política de execução econômica | HOST_REVIEW — confirmação técnica, sem aprovação final |
+| HD-05.1 | Confinamento canônico das origens em descoberta, hash e cópia | IMPLEMENTED — aguardando revisão do Host |
 | HD-06 | Simulação de projeto derivado, atualização do plano de estudo, revisão e publicação | PLANNED |
 
 HD-02/03 são prioridade crítica. HD-04 não substitui composer check nem os gates completos exigidos. Novas instruções por módulo só são criadas quando justificadas. Medir economia por amostras, sem telemetria obrigatória.

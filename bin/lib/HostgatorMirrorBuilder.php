@@ -201,16 +201,8 @@ final class HostgatorMirrorBuilder
     private function copyProductionFile(string $relativePath): void
     {
         $relativePath = rtrim(str_replace('\\', '/', $relativePath), '/');
-        $source = $this->root . '/' . $relativePath;
-        if (is_link($source) || !is_file($source)) {
-            throw new RuntimeException('Symbolic links are not allowed in deployment sources: ' . $relativePath);
-        }
-        $canonical = realpath($source);
-        if ($canonical === false || !$this->isWithinRoot($canonical)) {
-            throw new RuntimeException('Production source confinement could not be proven: ' . $relativePath);
-        }
-
         $this->assertSafeRelativePath($relativePath);
+        $source = $this->paths->sourceFile($relativePath);
         $destination = $this->paths->mirrorFile($relativePath);
         if (!copy($source, $destination)) {
             throw new RuntimeException('Unable to copy production file: ' . $relativePath);
@@ -302,18 +294,6 @@ final class HostgatorMirrorBuilder
     {
         $json = json_encode($information, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $this->paths->writeBuildInfoAtomically($json . PHP_EOL);
-    }
-
-    private function isWithinRoot(string $path): bool
-    {
-        $normalized = str_replace('\\', '/', $path);
-        $root = rtrim(str_replace('\\', '/', $this->root), '/');
-        if (DIRECTORY_SEPARATOR === '\\') {
-            $normalized = strtolower($normalized);
-            $root = strtolower($root);
-        }
-
-        return str_starts_with($normalized, $root . '/');
     }
 
     private function verifier(): HostgatorMirrorVerifier

@@ -115,6 +115,35 @@ final class HostgatorPackagePaths
         return $path;
     }
 
+    public function sourceFile(string $relative): string
+    {
+        $segments = $this->segments($relative);
+        if ($segments === []) {
+            throw new RuntimeException('A production source file path is required.');
+        }
+
+        $current = $this->root;
+        $last = count($segments) - 1;
+        foreach ($segments as $index => $segment) {
+            $current .= '/' . $segment;
+            if (is_link($current) || !file_exists($current)) {
+                throw new RuntimeException('Production source path is missing or redirected: ' . $relative);
+            }
+            $canonical = realpath($current);
+            if ($canonical === false || !$this->samePath($canonical, $current) || !$this->isWithin($canonical, $this->root)) {
+                throw new RuntimeException('Production source confinement could not be proven: ' . $relative);
+            }
+            if ($index < $last && !is_dir($current)) {
+                throw new RuntimeException('Production source ancestor is not a directory: ' . $relative);
+            }
+        }
+        if (!is_file($current)) {
+            throw new RuntimeException('Production source is not a regular file: ' . $relative);
+        }
+
+        return $current;
+    }
+
     public function invalidate(): void
     {
         // Prove metadata independently so readiness can be removed even when
