@@ -203,3 +203,9 @@ O comando `composer deploy:hostgator` invalida o pacote local anterior antes dos
 - demais caminhos — página 404 com status correto
 
 Veja também [arquitetura](docs/ARCHITECTURE.md), [segurança](docs/SECURITY.md) e [desenvolvimento local](docs/LOCAL_DEVELOPMENT.md).
+
+## Criar um projeto derivado
+
+Use o recurso **Use this template** do GitHub e trate o resultado como produto independente: confira o remoto, troque identidade e documentos, isole `.env`, porta e banco, crie um baseline e só então implemente a primeira tarefa. Não herde branches, SHAs, aprovações ou estado operacional do template.
+
+O roteiro completo, incluindo contratos, classificação de deploy, falhas controladas e fechamento, está em [Derivando um projeto do ModeloPHP](docs/PROJECT_DERIVATION.md). A execução reproduzível da HD-06 está em [Simulação TaskDemo](docs/HD-06_SIMULATION.md).

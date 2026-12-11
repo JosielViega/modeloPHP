@@ -6,6 +6,8 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 ### Added
 
+- HD-06: guia de derivação, simulação isolada TaskDemo e validação prática de identidade, contrato, documentação, MySQL/HTTP, classificação e integridade do mirror.
+
 - Governança Host-Driven: AGENTS.md, contexto mínimo, política de esforço/testes, modelos de tarefa e relatório, Definition of Done e documentação viva do projeto.
 - `composer deploy:audit` com inventário do filesystem, classificação explícita, required production e bloqueio de omissões antes do build HostGator.
 - Testes de cobertura do deploy para novos scripts operacionais, arquivos ignorados/não versionados, conflitos, paths inseguros, symlinks e arquivos obrigatórios.
