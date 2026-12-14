@@ -12,5 +12,6 @@ Use para localizar módulos. Consulte somente as linhas pertinentes à tarefa.
 | Deploy | bin/{deploy-audit,invalidate-hostgator-package,build-hostgator-mirror,verify-hostgator-mirror}.php, bin/lib/{DeployCoverageGuard,HostgatorPackagePaths,HostgatorMirrorBuilder,HostgatorMirrorVerifier}.php, deploy/hostgator/config/deploy.php | tests/{DeployCoverageGuard,HostgatorDeployManifest,HostgatorMirrorBuilder,HostgatorMirrorVerifier}Test.php, deploy/hostgator/README.md |
 | Qualidade, estado e tarefa | composer.json, bin/{lint,check-changed,docs-check,project-status,task-check}.php, bin/lib/{ChangedFiles,PhpLinter,Subprocess,DocumentationGuard,ProjectStatus,TaskContract,TaskChecker}.php, phpunit.xml, .github/workflows/ci.yml | tests/{ChangedFiles,PhpLinter,Subprocess,DocumentationGuard,ProjectStatus,TaskContract,TaskChecker,HostgatorDeployManifest}Test.php |
 | Estudo | docs/PLANO_DE_ESTUDO_E_REVISAO.md | roteiro de aprendizagem e revisão |
+| Derivação | docs/PROJECT_DERIVATION.md, docs/HD-06_SIMULATION.md | checklist reutilizável e evidências da simulação |
 
 Chaves entre chaves na tabela são abreviações de caminhos individuais. Não há repositórios/serviços de domínio concretos no template. Atualizar este mapa quando pontos de entrada mudarem; não listar todos os métodos.

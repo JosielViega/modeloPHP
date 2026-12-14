@@ -1,0 +1,36 @@
+{
+    "schema_version": 1,
+    "task_id": "HD-06",
+    "branch": "feat/hd-06-final-validation",
+    "base_commit": "5cbe8fc3a31c268071f19465c4015f272d3b1d09",
+    "allowed_paths": [
+        "README.md",
+        "CHANGELOG.md",
+        "docs/LOCAL_DEVELOPMENT.md",
+        "docs/PROJECT_DERIVATION.md",
+        "docs/HD-06_SIMULATION.md",
+        "docs/PLANO_DE_ESTUDO_E_REVISAO.md",
+        "docs/project/PROJECT_STATE.md",
+        "docs/project/ROADMAP.md",
+        "docs/project/CODEBASE_MAP.md",
+        "docs/project/DECISIONS.md",
+        "docs/project/KNOWN_ISSUES.md",
+        "docs/workflow/tasks/HD-06.json"
+    ],
+    "required_changes": [
+        "docs/project/PROJECT_STATE.md",
+        "docs/project/ROADMAP.md",
+        "docs/PROJECT_DERIVATION.md",
+        "docs/HD-06_SIMULATION.md",
+        "docs/PLANO_DE_ESTUDO_E_REVISAO.md"
+    ],
+    "required_files": [
+        "docs/PROJECT_DERIVATION.md",
+        "docs/HD-06_SIMULATION.md"
+    ],
+    "checks": {
+        "documentation": true,
+        "deploy_audit": true,
+        "deploy_verify": true
+    }
+}

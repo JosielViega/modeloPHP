@@ -9,5 +9,6 @@
 - **Documentação e estado:** `docs:check` confirma estrutura e campos estáveis, não atualidade ou qualidade semântica. `project:status` resume o estado local e só audita deploy com `--audit`; divergência entre branch planejada e branch atual é informativa. Nenhum dos comandos concede aprovação técnica.
 - **Contrato de tarefa:** `task:check` valida somente o contrato versionado recebido e caminhos visíveis ao Git; não comprova sua correspondência com a autorização original, não é sandbox e não comprova semântica, seleção/suficiência de testes, arquivos ignorados, CI, homologação ou aprovação. O verifier opcional apenas relê o pacote existente e nunca o reconstrói.
 - **Ferramentas disponíveis:** `task:check`, `docs:check`, `project:status`, `check:quick`, `check:changed`, `deploy:audit` e `deploy:verify` estão disponíveis; checks opcionais não solicitados aparecem como `NOT RUN`.
+- **Limite da simulação HD-06:** TaskDemo validou derivação, banco e HTTP locais, contrato, documentação e mirror, mas não foi publicado, não executou CI própria nem homologou HostGator. A CI Windows/Linux desta branch continua sendo a evidência do template, não do fixture removido.
 
 Registrar aqui apenas limitações reais e problemas com evidência; hipóteses de investigação ficam no plano de estudo ou tarefa correspondente.
